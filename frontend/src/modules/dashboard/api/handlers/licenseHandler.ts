@@ -8,10 +8,13 @@ import type {
 
 const LICENSES_KEY = 'licenses'
 
-export function useLicenses(page: number, size: number = 20) {
+export function useLicenses(page: number, size: number = 20, search?: string, status?: string) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) })
+  if (search) params.set('search', search)
+  if (status) params.set('status', status)
   return useQuery<LicenseListResponse>({
-    queryKey: [LICENSES_KEY, page, size],
-    queryFn: () => api.get(`/licenses?page=${page}&size=${size}`),
+    queryKey: [LICENSES_KEY, page, size, search, status],
+    queryFn: () => api.get(`/licenses?${params.toString()}`),
   })
 }
 

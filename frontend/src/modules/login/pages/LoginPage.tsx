@@ -33,11 +33,12 @@ export function LoginPage() {
     setIsSubmitting(true)
     setServerError('')
     try {
-      const result = await api.post<{ email: string; username: string }>('/auth/login', data)
+      await api.post('/auth/login', data)
+      const me = await api.get<{ operator_id: string; email: string; username: string }>('/auth/me')
       setOperator({
-        operator_id: '',
-        email: result.email,
-        username: result.username,
+        operator_id: me.operator_id,
+        email: me.email,
+        username: me.username,
       })
       navigate('/', { replace: true })
     } catch (err: any) {

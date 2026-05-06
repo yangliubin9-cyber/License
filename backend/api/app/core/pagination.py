@@ -1,12 +1,12 @@
 from typing import Generic, TypeVar, Sequence
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 T = TypeVar("T")
 
 
 class PageParams(BaseModel):
-    page: int = 1
-    size: int = 20
+    page: int = Field(1, ge=1)
+    size: int = Field(20, ge=1, le=100)
 
     @property
     def offset(self) -> int:

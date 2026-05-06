@@ -2,76 +2,85 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: naviam_postgres
-      POSTGRES_PASSWORD: Postgres@!QAZxsw2.
-      POSTGRES_DB: naviam_postgres
+      POSTGRES_USER: ${DATABASE_USERNAME}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: ${DATABASE_NAME}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+    # Port NOT exposed to host — internal only
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U naviam_postgres -d naviam_postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USERNAME} -d ${DATABASE_NAME}"]
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
     environment:
-      REDIS_USERNAME: naviam_redis
-      REDIS_PASSWORD: Redis@!QAZxsw2.
+      REDIS_USERNAME: ${REDIS_USERNAME}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
     command:
       - sh
       - -c
       - exec redis-server --appendonly yes --user default off --user "$$REDIS_USERNAME" on ">$$REDIS_PASSWORD" "~*" "&*" "+@all"
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
+    # Port NOT exposed to host — internal only
     healthcheck:
       test: ["CMD-SHELL", "redis-cli --user \"$${REDIS_USERNAME}\" --pass \"$${REDIS_PASSWORD}\" ping"]
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    env_file:
+      - .env
     environment:
       DATABASE_TYPE: postgresql+psycopg
       DATABASE_HOST: postgres
       DATABASE_PORT: "5432"
-      DATABASE_USERNAME: naviam_postgres
-      DATABASE_PASSWORD: Postgres@!QAZxsw2.
-      DATABASE_NAME: naviam_postgres
       REDIS_TYPE: redis
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_USERNAME: naviam_redis
-      REDIS_PASSWORD: Redis@!QAZxsw2.
       REDIS_DB: "0"
       LICENSE_PRIVATE_KEY_PATH: /app/keys/private.pem
       LICENSE_PUBLIC_KEY_PATH: /app/keys/public.pem
-      SESSION_SECURE: "false"
+      # SESSION_SECURE: set to "true" when behind HTTPS reverse proxy
+      SESSION_SECURE: "${SESSION_SECURE:-false}"
+      TRUSTED_PROXY_CIDRS: "172.16.0.0/12,10.0.0.0/8,127.0.0.1/32"
     volumes:
       - ./keys:/app/keys:ro
-    ports:
-      - "8000:8000"
+    # Port NOT published to host; nginx proxies internally
+    expose:
+      - "8000"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "5173:80"
+      - "${FRONTEND_PORT:-5173}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   postgres_data:

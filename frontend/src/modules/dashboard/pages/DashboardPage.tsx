@@ -66,6 +66,8 @@ export function DashboardPage() {
   const langMode = useLangStore((s) => s.langMode)
   const setLangMode = useLangStore((s) => s.setLangMode)
   const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
   const [showIssueModal, setShowIssueModal] = useState(false)
   const [showOfflineModal, setShowOfflineModal] = useState(false)
   const [selectedLicenseId, setSelectedLicenseId] = useState<string | null>(null)
@@ -77,7 +79,7 @@ export function DashboardPage() {
   const themeMenuRef = useRef<HTMLDivElement>(null)
   const langMenuRef = useRef<HTMLDivElement>(null)
 
-  const { data, isLoading, error } = useLicenses(page)
+  const { data, isLoading, error } = useLicenses(page, 20, search || undefined, statusFilter || undefined)
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -188,6 +190,25 @@ export function DashboardPage() {
         <div className="action-bar">
           <h2>{t('dashboard.pageTitle')}</h2>
           <div className="action-bar-actions">
+            <input
+              className="form-input"
+              style={{ width: 200, padding: '6px 10px', fontSize: 13 }}
+              placeholder={t('dashboard.searchPlaceholder')}
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+            />
+            <select
+              className="form-input"
+              style={{ width: 130, padding: '6px 8px', fontSize: 13 }}
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
+            >
+              <option value="">{t('dashboard.allStatuses')}</option>
+              <option value="active">{t('status.active')}</option>
+              <option value="expired">{t('status.expired')}</option>
+              <option value="revoked">{t('status.revoked')}</option>
+              <option value="not_started">{t('status.not_started')}</option>
+            </select>
             <button className="btn btn-secondary btn-small" onClick={() => setShowOfflineModal(true)}>
               {t('dashboard.offlineProcess')}
             </button>

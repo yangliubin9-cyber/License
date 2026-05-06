@@ -42,6 +42,11 @@ from app.modules.issue.schemas import (
 
 OFFLINE_REQUEST_NONCE_TTL = settings.offline_request_ttl_seconds
 
+# Pre-computed sentinel hash used in authenticate() to equalise response time
+# regardless of whether the supplied email exists in the database (prevents
+# timing-based email enumeration attacks).
+_TIMING_SENTINEL_HASH: str = hash_password("_naviam_timing_sentinel_not_a_real_password_")
+
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
@@ -66,6 +71,8 @@ class AuthService:
     def authenticate(self, email: str, password: str) -> Operator | None:
         operator = self.db.query(Operator).filter(Operator.email == email).first()
         if not operator or not operator.is_active:
+            # Always run bcrypt to equalise response time regardless of email existence
+            verify_password(password, _TIMING_SENTINEL_HASH)
             return None
         if not verify_password(password, operator.password_hash):
             return None
@@ -162,16 +169,59 @@ class LicenseService:
         self.db.commit()
         return self._build_issue_response(license_record)
 
-    def list_licenses(self, page: int, size: int) -> tuple[Sequence[LicenseResponse], int]:
-        total = self.db.query(func.count(License.id)).scalar() or 0
-        licenses = (
-            self.db.query(License)
-            .order_by(desc(License.created_at))
-            .offset((page - 1) * size)
-            .limit(size)
-            .all()
-        )
-        return [self._build_license_response(item) for item in licenses], total
+    def list_licenses(
+        self,
+        page: int,
+        size: int,
+        search: str | None = None,
+        status: str | None = None,
+    ) -> tuple[Sequence[LicenseResponse], int]:
+        from sqlalchemy import and_, or_, case
+        from sqlalchemy.sql import expression
+
+        now = utcnow()
+        query = self.db.query(License)
+
+        if search:
+            # Escape LIKE wildcards in the search term to prevent accidental full-scans
+            escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            like = f"%{escaped}%"
+            query = query.filter(
+                License.customer_name.ilike(like, escape="\\") | License.license_key.ilike(like, escape="\\")
+            )
+
+        # Translate the computed `status` field into SQL predicates so we can
+        # filter and count at the database level instead of loading all rows.
+        if status == "revoked":
+            query = query.filter(
+                (License.revoked_at.isnot(None)) | (License.is_active.is_(False))
+            )
+        elif status == "expired":
+            query = query.filter(
+                License.revoked_at.is_(None),
+                License.is_active.is_(True),
+                License.expires_at < now,
+            )
+        elif status == "active":
+            query = query.filter(
+                License.revoked_at.is_(None),
+                License.is_active.is_(True),
+                or_(License.valid_from.is_(None), License.valid_from <= now),
+                License.expires_at >= now,
+            )
+        elif status == "not_started":
+            query = query.filter(
+                License.revoked_at.is_(None),
+                License.is_active.is_(True),
+                License.valid_from.isnot(None),
+                License.valid_from > now,
+            )
+
+        total = query.count()
+        offset = (page - 1) * size
+        licenses = query.order_by(desc(License.created_at)).offset(offset).limit(size).all()
+        items = [self._build_license_response(item) for item in licenses]
+        return items, total
 
     def get_license(self, license_id: uuid.UUID) -> License | None:
         return self.db.query(License).filter(License.id == license_id).first()
@@ -265,7 +315,7 @@ class LicenseService:
         if not license_record:
             return None
         if license_record.revoked_at is not None:
-            raise ValueError("License already revoked")
+            raise AppException(409, "License 已经被吊销")
 
         now = utcnow()
         license_record.revoked_at = now

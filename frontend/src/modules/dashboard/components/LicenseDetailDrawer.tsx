@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLicenseDetail } from '../api/handlers/licenseHandler'
 import { RevokeConfirmModal } from './RevokeConfirmModal'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
-import type { License } from '../types/license'
+import type { ActivationRecord, License } from '../types/license'
 
 interface Props {
   licenseId: string | null
@@ -192,6 +192,40 @@ export function LicenseDetailDrawer({ licenseId, onClose, onRevoked, onDeleted }
                 </pre>
               </div>
 
+              {data.activations.length > 0 && (
+                <div className="info-card">
+                  <h4>{t('licenseDetail.activations', { count: data.activations.length })}</h4>
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>{t('licenseDetail.cluster')}</th>
+                        <th>{t('licenseDetail.machine')}</th>
+                        <th>{t('licenseDetail.mode')}</th>
+                        <th>{t('licenseDetail.activationStatus')}</th>
+                        <th>{t('licenseDetail.activatedAt')}</th>
+                        <th>{t('licenseDetail.leaseExpires')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.activations.map((act: ActivationRecord) => (
+                        <tr key={act.id}>
+                          <td title={act.cluster_id || '-'}>{act.cluster_id ? `${act.cluster_id.slice(0, 12)}…` : '-'}</td>
+                          <td>{act.machine_name || '-'}</td>
+                          <td><span className="status-badge status-pending">{act.mode.toUpperCase()}</span></td>
+                          <td>
+                            <span className={`status-badge ${act.status === 'active' ? 'status-active' : 'status-revoked'}`}>
+                              {act.status === 'active' ? t('status.active') : t('status.revoked')}
+                            </span>
+                          </td>
+                          <td>{fmt(act.activated_at)}</td>
+                          <td>{act.last_lease_expires_at ? fmt(act.last_lease_expires_at) : '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
               {data.verify_logs.length > 0 && (
                 <div className="info-card">
                   <h4>{t('licenseDetail.verifyHistory', { count: data.verify_logs.length })}</h4>
@@ -210,7 +244,7 @@ export function LicenseDetailDrawer({ licenseId, onClose, onRevoked, onDeleted }
                           <td>{fmt(log.created_at)}</td>
                           <td>
                             <span className={`status-badge ${
-                              log.result === 'success' || log.result.startsWith('activated') || log.result.startsWith('renewal')
+                              log.result === 'success' || log.result.startsWith('activated') || log.result.startsWith('renewed')
                                 ? 'status-active'
                                 : log.result === 'expired' || log.result.includes('deadline')
                                 ? 'status-expired'

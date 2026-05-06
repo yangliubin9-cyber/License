@@ -15,26 +15,27 @@ class Settings(BaseSettings):
     debug: bool = False
     auto_create_tables: bool = True
 
-    # Database
+    # Database — NO defaults for credentials; must be supplied via env
     database_type: str = "postgresql+psycopg"
     database_host: str = "localhost"
     database_port: int = 5432
-    database_username: str = "naviam_postgres"
-    database_password: str = "Postgres@!QAZxsw2."
-    database_name: str = "naviam_postgres"
+    database_username: str
+    database_password: str
+    database_name: str
 
-    # Redis (for sessions & rate limiting)
+    # Redis — NO defaults for credentials
     redis_type: str = "redis"
     redis_host: str = "localhost"
     redis_port: int = 6379
-    redis_username: str = "naviam_redis"
-    redis_password: str = "Redis@!QAZxsw2."
+    redis_username: str
+    redis_password: str
     redis_db: int = 0
 
     # Session
     session_cookie_name: str = "naviam_session"
-    session_max_age: int = 28800  # 8 hours in seconds
-    session_secure: bool = False  # Set True in production (HTTPS only)
+    session_max_age: int = 28800        # idle timeout: 8 hours
+    session_absolute_max_age: int = 86400  # absolute max: 24 hours regardless of activity
+    session_secure: bool = True   # default True; override to false only in local dev
     session_httponly: bool = True
     session_samesite: str = "lax"
 
@@ -43,6 +44,9 @@ class Settings(BaseSettings):
         default=["http://localhost:5173", "http://localhost:3000"],
         validation_alias=AliasChoices("ALLOWED_ORIGINS"),
     )
+
+    # Trusted proxy CIDRs for X-Forwarded-For (comma-separated)
+    trusted_proxy_cidrs: str = "172.16.0.0/12,10.0.0.0/8,127.0.0.1/32"
 
     # Signing keys
     license_signing_key_id: str = "naviam-license-v2"
@@ -56,6 +60,8 @@ class Settings(BaseSettings):
     )
     license_private_key_pem: Optional[str] = None
     license_public_key_pem: Optional[str] = None
+    # Optional passphrase for encrypted private key PEM
+    license_private_key_passphrase: Optional[str] = None
 
     # Lease defaults
     online_lease_ttl_hours: int = 24
@@ -64,12 +70,12 @@ class Settings(BaseSettings):
     proof_tolerance_seconds: int = 600
 
     # Rate limiting
-    verify_rate_limit: int = 100  # requests per window
-    verify_rate_window: int = 60  # seconds
-    login_rate_limit: int = 5  # login attempts per window
-    login_rate_window: int = 300  # seconds
-    offline_process_rate_limit: int = 30  # offline process requests per operator per window
-    offline_process_rate_window: int = 60  # seconds
+    verify_rate_limit: int = 100
+    verify_rate_window: int = 60
+    login_rate_limit: int = 5
+    login_rate_window: int = 300
+    offline_process_rate_limit: int = 30
+    offline_process_rate_window: int = 60
 
     # Offline request bundles
     offline_request_ttl_seconds: int = 900  # 15 minutes
@@ -108,5 +114,6 @@ class Settings(BaseSettings):
     @redis_url.setter
     def redis_url(self, value: str) -> None:
         self._redis_url_override = value
+
 
 settings = Settings()

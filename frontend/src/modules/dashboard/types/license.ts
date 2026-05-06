@@ -92,17 +92,48 @@ export interface LicenseListResponse {
   pages: number
 }
 
+export interface ActivationRecord {
+  id: string
+  cluster_id: string | null
+  machine_name: string | null
+  install_key_fingerprint: string
+  mode: string
+  status: string
+  activated_at: string
+  last_seen_at: string
+  last_lease_expires_at: string | null
+}
+
+export interface LeaseRecord {
+  id: string
+  activation_id: string
+  request_id: string
+  mode: string
+  lease_expires_at: string
+  created_at: string
+}
+
 export interface LicenseDetailResponse {
   license: License
-  certificate?: SignedDocument
+  certificate: SignedDocument
+  activations: ActivationRecord[]
+  leases: LeaseRecord[]
   verify_logs: VerifyLog[]
 }
 
 export interface IssueFormData {
   customer_name: string
+  product_code: string
+  edition: string
   max_nodes: number
   max_gpus: number
+  max_activations: number
+  activation_mode: 'online' | 'offline' | 'hybrid'
+  binding_policy: 'cluster' | 'fingerprint' | 'hybrid'
   valid_from?: string | null
   expires_at: string
   cluster_id?: string | null
+  grace_period_days: number
+  online_lease_ttl_hours: number
+  offline_lease_ttl_days: number
 }

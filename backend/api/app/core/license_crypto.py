@@ -36,7 +36,9 @@ class LicenseCrypto:
     @cached_property
     def private_key(self):
         pem = self._load_private_pem()
-        return serialization.load_pem_private_key(pem, password=None)
+        passphrase = settings.license_private_key_passphrase
+        password = passphrase.encode("utf-8") if passphrase else None
+        return serialization.load_pem_private_key(pem, password=password)
 
     @cached_property
     def public_key(self):

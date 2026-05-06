@@ -1,6 +1,9 @@
-# Environment
+# Environment — never commit secrets
 .env
 .env.local
+.env.production
+.env.staging
+.env.*.local
 
 # Python
 __pycache__/

@@ -29,10 +29,9 @@ def check_redis_rate_limit(key: str, limit: int, window: int) -> None:
 
 
 def check_login_rate_limit(client_ip: str | None) -> None:
-    """Login rate limit: max attempts per IP within the configured window."""
-    if not client_ip:
-        return
-    key = f"rate_limit:login:{client_ip}"
+    """Login rate limit: max attempts per IP within the configured window.
+    Unknown-IP requests share a single bucket so the bypass is closed."""
+    key = f"rate_limit:login:{client_ip or 'unknown'}"
     check_redis_rate_limit(key, settings.login_rate_limit, settings.login_rate_window)
 
 
@@ -57,7 +56,20 @@ def get_session(session_id: str) -> Optional[dict]:
     data = redis_client.hgetall(key)
     if not data:
         return None
-    # Refresh TTL on access
+    # Enforce absolute session lifetime — reject sessions that are too old
+    # even if the idle TTL hasn't yet expired (prevents indefinite rolling sessions)
+    created_at_str = data.get("created_at")
+    if created_at_str:
+        try:
+            created_at = datetime.fromisoformat(created_at_str)
+            age_seconds = (datetime.now(timezone.utc) - created_at).total_seconds()
+            if age_seconds > settings.session_absolute_max_age:
+                redis_client.delete(key)
+                return None
+        except (ValueError, TypeError):
+            redis_client.delete(key)
+            return None
+    # Refresh idle TTL on access (sliding window within absolute limit)
     redis_client.expire(key, settings.session_max_age)
     return data
 

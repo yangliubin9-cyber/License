@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.audit import AuditEventType, write_audit_log
@@ -238,16 +238,23 @@ def process_offline_renewal(
     )
 
 
+_VALID_STATUS = {"active", "expired", "revoked", "not_started"}
+
+
 @router.get("/licenses", response_model=LicenseListResponse)
 def list_licenses(
     page_params: PageParams = Depends(),
+    search: str | None = Query(None, max_length=255),
+    status: str | None = Query(None),
     db: Session = Depends(get_db),
     operator: dict = Depends(require_operator),
 ):
+    if status is not None and status not in _VALID_STATUS:
+        raise AppException(422, f"status 必须是以下之一: {', '.join(sorted(_VALID_STATUS))}")
     del operator
     service = LicenseService(db)
-    items, total = service.list_licenses(page_params.page, page_params.size)
-    pages = (total + page_params.size - 1) // page_params.size
+    items, total = service.list_licenses(page_params.page, page_params.size, search=search, status=status)
+    pages = max(1, (total + page_params.size - 1) // page_params.size)
 
     return LicenseListResponse(
         items=items,
@@ -307,15 +314,12 @@ def revoke_license(
     operator: dict = Depends(require_operator),
 ):
     service = LicenseService(db)
-    try:
-        license_record = service.revoke(
-            license_id,
-            req,
-            operator_id=operator_uuid(operator),
-            client_ip=get_client_ip(request),
-        )
-    except ValueError as exc:
-        raise AppException(409, str(exc))
+    license_record = service.revoke(
+        license_id,
+        req,
+        operator_id=operator_uuid(operator),
+        client_ip=get_client_ip(request),
+    )
     if not license_record:
         raise AppException(404, "License 不存在")
 
