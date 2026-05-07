@@ -253,6 +253,7 @@ export function DashboardPage() {
                   setShowIssueModal(false)
                   showToast(t('dashboard.issueSuccess'))
                 }}
+                onCancel={() => setShowIssueModal(false)}
               />
             </div>
           </div>

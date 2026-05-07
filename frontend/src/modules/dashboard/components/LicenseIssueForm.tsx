@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
 import { useIssueLicense } from '../api/handlers/licenseHandler'
 
-export function LicenseIssueForm({ onSuccess }: { onSuccess: () => void }) {
+export function LicenseIssueForm({ onSuccess, onCancel }: { onSuccess: () => void; onCancel: () => void }) {
   const { t } = useTranslation()
   const issueMutation = useIssueLicense()
   const [result, setResult] = useState<{
@@ -245,7 +245,7 @@ export function LicenseIssueForm({ onSuccess }: { onSuccess: () => void }) {
         <button
           type="button"
           className="btn btn-secondary"
-          onClick={onSuccess}
+          onClick={onCancel}
         >
           {t('common.cancel')}
         </button>
