@@ -39,8 +39,7 @@ def _ensure_default_operator() -> None:
         if settings.default_admin_password:
             errors = validate_password_strength(password)
             if errors:
-                logger.error("[startup] DEFAULT_ADMIN_PASSWORD fails complexity requirements: %s", errors)
-                return
+                logger.warning("[startup] DEFAULT_ADMIN_PASSWORD does not meet complexity requirements: %s", errors)
         op = Operator(
             email=DEFAULT_ADMIN_EMAIL,
             username=DEFAULT_ADMIN_USERNAME,
