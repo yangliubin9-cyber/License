@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     app_name: str = "naviam-license"
     debug: bool = False
     auto_create_tables: bool = True
+    # Initial admin password — set in .env for dev convenience; leave unset in
+    # production to force a random secure credential printed to stderr on first boot.
+    default_admin_password: str = ""
 
     # Database — NO defaults for credentials; must be supplied via env
     database_type: str = "postgresql+psycopg"

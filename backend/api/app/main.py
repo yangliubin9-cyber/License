@@ -34,8 +34,13 @@ def _ensure_default_operator() -> None:
         if existing:
             logger.info("[startup] Default operator already exists: %s", DEFAULT_ADMIN_EMAIL)
             return
-        # Generate a strong random password — printed once at startup
-        password = secrets.token_urlsafe(16)
+        # Use configured password if provided, else generate a strong random one
+        password = settings.default_admin_password if settings.default_admin_password else secrets.token_urlsafe(16)
+        if settings.default_admin_password:
+            errors = validate_password_strength(password)
+            if errors:
+                logger.error("[startup] DEFAULT_ADMIN_PASSWORD fails complexity requirements: %s", errors)
+                return
         op = Operator(
             email=DEFAULT_ADMIN_EMAIL,
             username=DEFAULT_ADMIN_USERNAME,
