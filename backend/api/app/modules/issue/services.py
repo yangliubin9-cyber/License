@@ -42,6 +42,25 @@ from app.modules.issue.schemas import (
 
 OFFLINE_REQUEST_NONCE_TTL = settings.offline_request_ttl_seconds
 
+
+def _mask_ip(ip: str | None) -> str | None:
+    """Return a masked IP (last octet/64-bit zeroed) for storage in logs.
+    Preserves enough information for threat detection while reducing PII exposure."""
+    if not ip:
+        return ip
+    import ipaddress
+    try:
+        addr = ipaddress.ip_address(ip)
+        if isinstance(addr, ipaddress.IPv4Address):
+            parts = ip.split(".")
+            return f"{parts[0]}.{parts[1]}.{parts[2]}.0"
+        # IPv6: zero out the last 64 bits (host portion)
+        packed = addr.packed
+        return str(ipaddress.IPv6Address(packed[:8] + b"\x00" * 8))
+    except ValueError:
+        return None
+
+
 # Pre-computed sentinel hash used in authenticate() to equalise response time
 # regardless of whether the supplied email exists in the database (prevents
 # timing-based email enumeration attacks).
@@ -1247,15 +1266,16 @@ class LicenseService:
             .all()
         )
         ip_set = {row[0] for row in recent_ips if row[0]}
-        if client_ip in ip_set:
+        masked_ip = _mask_ip(client_ip)
+        if masked_ip in ip_set:
             return
         if len(ip_set) >= settings.suspicious_ip_threshold:
             self._write_audit(
                 event_type=AuditEventType.SUSPICIOUS_MULTI_REGION,
                 license_key=license_record.license_key,
-                client_ip=client_ip,
+                client_ip=masked_ip,
                 cluster_id=new_cluster_id,
-                detail={"existing_ips": sorted(ip_set), "new_ip": client_ip, "cluster_id": new_cluster_id},
+                detail={"distinct_subnets": len(ip_set) + 1, "cluster_id": new_cluster_id},
             )
 
 
@@ -1282,62 +1302,62 @@ class LicenseVerifier:
             return self._verify_lease_document(payload, req, client_ip)
 
         self._log(req, "unsupported_document", client_ip)
-        return VerifyResponse(valid=False, reason="unsupported_document", payload=payload, document_type=document_type)
+        return VerifyResponse(valid=False, reason="unsupported_document", document_type=document_type)
 
     def _verify_license_document(self, payload: dict[str, object], req: VerifyRequest, client_ip: str | None) -> VerifyResponse:
         license_record = self._find_license_from_payload(payload)
         if not license_record:
             self._log(req, "invalid_key", client_ip)
-            return VerifyResponse(valid=False, reason="invalid_key", payload=payload, document_type="license")
+            return VerifyResponse(valid=False, reason="invalid_key", document_type="license")
 
         now = utcnow()
         if license_record.revoked_at is not None or not license_record.is_active:
             self._log(req, "revoked", client_ip)
-            return VerifyResponse(valid=False, reason="revoked", payload=payload, document_type="license")
+            return VerifyResponse(valid=False, reason="revoked", document_type="license")
         if license_record.valid_from is not None and now < to_utc(license_record.valid_from):
             self._log(req, "not_started", client_ip)
-            return VerifyResponse(valid=False, reason="not_started", payload=payload, document_type="license")
+            return VerifyResponse(valid=False, reason="not_started", document_type="license")
         if now > to_utc(license_record.expires_at):
             self._log(req, "expired", client_ip)
-            return VerifyResponse(valid=False, reason="expired", payload=payload, document_type="license")
+            return VerifyResponse(valid=False, reason="expired", document_type="license")
 
         if license_record.binding_policy in {"cluster", "hybrid"} and license_record.cluster_id:
             if req.cluster_id and req.cluster_id != license_record.cluster_id:
                 self._log(req, "binding_mismatch", client_ip)
-                return VerifyResponse(valid=False, reason="binding_mismatch", payload=payload, document_type="license")
+                return VerifyResponse(valid=False, reason="binding_mismatch", document_type="license")
 
         self._log(req, "success", client_ip)
-        return VerifyResponse(valid=True, payload=payload, document_type="license")
+        return VerifyResponse(valid=True, document_type="license")
 
     def _verify_lease_document(self, payload: dict[str, object], req: VerifyRequest, client_ip: str | None) -> VerifyResponse:
         lease_id = payload.get("lease_id")
         if not lease_id:
             self._log(req, "invalid_key", client_ip)
-            return VerifyResponse(valid=False, reason="invalid_key", payload=payload, document_type="lease")
+            return VerifyResponse(valid=False, reason="invalid_key", document_type="lease")
 
         try:
             parsed_lease_id = uuid.UUID(str(lease_id))
         except ValueError:
             self._log(req, "invalid_key", client_ip)
-            return VerifyResponse(valid=False, reason="invalid_key", payload=payload, document_type="lease")
+            return VerifyResponse(valid=False, reason="invalid_key", document_type="lease")
 
         lease = self.db.query(Lease).filter(Lease.id == parsed_lease_id).first()
         if not lease:
             self._log(req, "invalid_key", client_ip)
-            return VerifyResponse(valid=False, reason="invalid_key", payload=payload, document_type="lease")
+            return VerifyResponse(valid=False, reason="invalid_key", document_type="lease")
 
         license_record = self.db.query(License).filter(License.id == lease.license_id).first()
         if not license_record:
             self._log(req, "invalid_key", client_ip)
-            return VerifyResponse(valid=False, reason="invalid_key", payload=payload, document_type="lease")
+            return VerifyResponse(valid=False, reason="invalid_key", document_type="lease")
 
         now = utcnow()
         if license_record.revoked_at is not None or not license_record.is_active:
             self._log(req, "revoked", client_ip)
-            return VerifyResponse(valid=False, reason="revoked", payload=payload, document_type="lease")
+            return VerifyResponse(valid=False, reason="revoked", document_type="lease")
         if now > to_utc(lease.lease_expires_at):
             self._log(req, "expired", client_ip)
-            return VerifyResponse(valid=False, reason="expired", payload=payload, document_type="lease")
+            return VerifyResponse(valid=False, reason="expired", document_type="lease")
         if payload.get("mode") == "offline":
             hard_deadline_str = payload.get("offline_hard_deadline")
             if hard_deadline_str:
@@ -1349,7 +1369,6 @@ class LicenseVerifier:
                         return VerifyResponse(
                             valid=False,
                             reason="offline_hard_deadline_exceeded",
-                            payload=payload,
                             document_type="lease",
                         )
                 except (ValueError, TypeError):
@@ -1358,7 +1377,7 @@ class LicenseVerifier:
         activation = self.db.query(Activation).filter(Activation.id == lease.activation_id).first()
         if not activation or activation.status != "active":
             self._log(req, "activation_invalid", client_ip)
-            return VerifyResponse(valid=False, reason="activation_invalid", payload=payload, document_type="lease")
+            return VerifyResponse(valid=False, reason="activation_invalid", document_type="lease")
 
         payload_sequence = payload.get("sequence")
         if payload_sequence is not None:
@@ -1366,13 +1385,13 @@ class LicenseVerifier:
                 parsed_sequence = int(payload_sequence)
             except (TypeError, ValueError):
                 self._log(req, "sequence_mismatch", client_ip)
-                return VerifyResponse(valid=False, reason="sequence_mismatch", payload=payload, document_type="lease")
+                return VerifyResponse(valid=False, reason="sequence_mismatch", document_type="lease")
             if parsed_sequence != lease.lease_sequence:
                 self._log(req, "sequence_mismatch", client_ip)
-                return VerifyResponse(valid=False, reason="sequence_mismatch", payload=payload, document_type="lease")
+                return VerifyResponse(valid=False, reason="sequence_mismatch", document_type="lease")
 
         self._log(req, "success", client_ip)
-        return VerifyResponse(valid=True, payload=payload, document_type="lease")
+        return VerifyResponse(valid=True, document_type="lease")
 
     def _find_license_from_payload(self, payload: dict[str, object]) -> License | None:
         license_id = payload.get("license_id")
@@ -1393,7 +1412,7 @@ class LicenseVerifier:
         log = VerifyLog(
             license_key=license_key,
             cluster_id=req.cluster_id,
-            client_ip=client_ip,
+            client_ip=_mask_ip(client_ip),  # store masked IP to reduce PII in logs
             result=result,
         )
         self.db.add(log)

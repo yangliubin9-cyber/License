@@ -68,7 +68,7 @@ class LicenseCrypto:
         if schema_version != expected_schema_version:
             raise ValueError("unexpected_schema_version")
 
-        if document.get("kid") not in {None, self.kid}:
+        if document.get("kid") != self.kid:
             raise ValueError("unknown_kid")
 
         payload = document["payload"]

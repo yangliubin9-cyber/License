@@ -102,11 +102,12 @@ def login(
     auth_service = AuthService(db)
     operator = auth_service.authenticate(req.email, req.password)
     if not operator:
-        known_operator = auth_service.get_by_email(req.email)
+        # Do NOT perform a second get_by_email() lookup here — that extra DB
+        # round-trip creates a timing side-channel that reveals whether the
+        # supplied email exists.  The email is already in detail for audit use.
         write_audit_log(
             db,
             event_type=AuditEventType.OPERATOR_LOGIN_FAILED,
-            operator_id=known_operator.id if known_operator else None,
             client_ip=client_ip,
             detail={"email": req.email},
         )

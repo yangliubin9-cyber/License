@@ -1,5 +1,7 @@
 import logging
+import os
 import secrets
+import sys
 import uuid
 from contextlib import asynccontextmanager
 
@@ -41,10 +43,27 @@ def _ensure_default_operator() -> None:
         )
         db.add(op)
         db.commit()
+        # Write credential to a dedicated file — NEVER log plaintext passwords
+        # to the application logger (log aggregators index those permanently).
+        cred_file = "/app/INITIAL_PASSWORD"
+        try:
+            with open(cred_file, "w") as _f:
+                _f.write(f"email={DEFAULT_ADMIN_EMAIL}\npassword={password}\n")
+            os.chmod(cred_file, 0o600)
+        except OSError:
+            cred_file = "(file write failed — see stderr)"
+        # Print directly to stderr so ops can find it without a log-aggregator search
+        sys.stderr.write(
+            "\n" + "=" * 62 + "\n"
+            "  DEFAULT ADMIN CREATED — CHANGE PASSWORD IMMEDIATELY\n"
+            f"  email:    {DEFAULT_ADMIN_EMAIL}\n"
+            f"  password: {password}\n"
+            f"  saved to: {cred_file}\n"
+            "=" * 62 + "\n\n"
+        )
         logger.warning(
-            "[startup] *** DEFAULT ADMIN CREATED — CHANGE IMMEDIATELY ***  email=%s  password=%s",
-            DEFAULT_ADMIN_EMAIL,
-            password,
+            "[startup] Default admin created. Credentials written to %s — change immediately.",
+            cred_file,
         )
     except Exception:
         logger.exception("[startup] Failed to create default operator")
