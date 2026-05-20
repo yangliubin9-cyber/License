@@ -342,4 +342,311 @@ export const en: Record<string, string> = {
   "delete.confirm_text_mismatch": "Confirmation text does not match.",
   "delete.toast.deleted": "Deleted",
   "delete.toast.failed": "Delete failed",
+
+  // ─── Generic verbs / status / errors (used across every list & dialog)
+  "common.creating": "Creating…",
+  "common.close": "Close",
+  "common.downloaded": "Downloaded",
+  "common.download_failed": "Download failed: {msg}",
+  "common.copied": "Copied",
+  "common.copy_failed": "Copy failed",
+  "common.invalid_json": "Invalid JSON: {msg}",
+  "common.empty_object": "(empty)",
+  "common.computing": "computing…",
+  "common.dash": "—",
+
+  // ─── Generic resource status (shown as Badge on list & detail)
+  "status.active": "active",
+  "status.archived": "archived",
+  "status.inactive": "inactive",
+  "status.revoked": "revoked",
+  "status.rotated": "rotated",
+  "status.expired": "expired",
+  "status.anomaly": "anomaly",
+  "status.normal": "normal",
+  "status.suspended": "suspended",
+  "role.super": "super",
+  "role.admin": "admin",
+
+  // ─── Form fields (used in create dialogs + detail edit cards)
+  "field.slug": "Slug",
+  "field.name": "Name",
+  "field.email": "Email",
+  "field.contact_email": "Contact email",
+  "field.contact_name": "Contact name",
+  "field.region": "Region",
+  "field.notes": "Notes",
+  "field.version": "Version",
+  "field.description": "Description",
+  "field.features_schema": "Features schema (JSON, optional)",
+  "field.default_limits": "Default limits (JSON, optional)",
+  "field.features_schema_short": "Features schema",
+  "field.default_limits_short": "Default limits",
+  "field.features": "Features (JSON, optional)",
+  "field.limits": "Limits (JSON, optional)",
+  "field.features_short": "Features",
+  "field.limits_short": "Limits",
+  "field.username": "Username",
+  "field.password": "Password",
+  "field.initial_password": "Initial password (≥ {n} chars)",
+  "field.new_password": "New password (≥ {n} chars)",
+  "field.customer_id": "Customer ID",
+  "field.product_id": "Product ID",
+  "field.project_label": "Project label",
+  "field.expires_in_days": "Expires in (days)",
+  "field.expires_utc": "Expires (UTC)",
+  "field.new_expiry_utc": "New expiry (UTC)",
+  "field.verification_mode": "Verification mode",
+  "field.scope": "Scope",
+  "field.signing_algorithm": "Signing algorithm",
+  "field.binding_mode": "Binding mode",
+  "field.bound_fingerprint": "Bound fingerprint",
+  "field.reason_audit": "Reason (audit only)",
+  "field.signing_key": "Signing key",
+  "field.mode": "Mode",
+  "field.binding": "Binding",
+  "field.issued_at": "Issued at",
+  "field.expires_at": "Expires at",
+  "field.created_at": "Created at",
+  "field.updated_at": "Updated at",
+  "field.plaintext_one_time": "Plaintext key (one-time)",
+  "field.key_id": "Key ID",
+  "field.public_key_b64": "Public key (base64)",
+  "field.sha256_fingerprint": "SHA-256 fingerprint",
+  "field.payload": "Payload",
+  "field.request_id": "Request ID",
+  "field.client_ip": "Client IP",
+  "field.user_agent": "User-Agent",
+  "field.product_id_short": "Product ID",
+
+  // ─── Field placeholders / hints
+  "placeholder.no_expiry_hint":
+    "Leave empty to issue a non-expiring key. Best practice: set a TTL (90–365 days) and rotate before it lapses.",
+  "placeholder.no_expiry": "empty = never expires",
+  "placeholder.never": "Never",
+  "placeholder.fingerprint_unavailable": "(fingerprint unavailable)",
+  "placeholder.bound_fp_hint": "sha256 of customer deployment fingerprint",
+  "placeholder.customer_slug_or_id": "customer-slug or id",
+  "placeholder.product_slug": "product-slug",
+  "placeholder.revoke_reason": "e.g. compromised, scheduled retirement",
+  "placeholder.revoke_reason_license": "e.g. customer-requested",
+  "placeholder.bulk_revoke_reason": "e.g. contract terminated, security incident",
+
+  // ─── Dialog descriptions (reused across modules)
+  "dialog.desc.customers":
+    "Slug is the immutable identifier used across licenses and API keys.",
+  "dialog.desc.products":
+    "Slug is the immutable identifier referenced by issued licenses.",
+  "dialog.desc.api_keys":
+    "Used by verifier SDKs to authenticate against the License Authority.",
+  "dialog.desc.signing_keys":
+    "Asymmetric signing key used to sign licenses.",
+  "dialog.desc.admin_users":
+    "The new admin can log in immediately with the password you set. Share it out-of-band; the user should change it on first login.",
+  "dialog.desc.reset_password":
+    "Set a new password for this admin. They will be logged out (if currently signed in) and must use the new password.",
+  "dialog.desc.revoke_license":
+    "The license will be added to the CRL. Verifiers refresh the CRL on schedule; existing deployments may continue to validate until then.",
+  "dialog.desc.renew_license":
+    "Issue a new license for the same customer / product with an extended expiry. The original can optionally be revoked atomically.",
+  "dialog.desc.bulk_revoke":
+    "Revoked licenses can no longer be heart-beated. End-customer apps in hybrid / online mode start failing at next recheck. This action is recorded in audit log as a single bulk event.",
+  "dialog.desc.public_key":
+    "Share this base64 blob with verifier SDKs that pin a specific signing key.",
+  "dialog.desc.revoke_signing_key":
+    "Revoking the signing key disables future verifications using this key.",
+
+  // ─── Dialog titles
+  "dialog.title.revoke_license": "Revoke license",
+  "dialog.title.renew_license": "Renew license",
+  "dialog.title.audit_event": "Audit event #{id}",
+
+  // ─── Generic actions
+  "action.create": "Create",
+  "action.reactivate": "Reactivate",
+  "action.reactivating": "Reactivating…",
+  "action.renew": "Renew",
+  "action.renewing": "Renewing…",
+  "action.downloading": "Downloading…",
+  "action.revoke": "Revoke",
+  "action.revoking": "Revoking…",
+  "action.confirm_revoke": "Confirm revoke",
+  "action.copy": "Copy",
+  "action.download": "Download",
+  "action.close": "Close",
+
+  // ─── Toasts (per module)
+  "toast.admin_created": "Admin created",
+  "toast.admin_create_failed": "Create failed: {msg}",
+  "toast.admin_password_reset": "{name}'s password reset",
+  "toast.admin_reset_failed": "Reset failed: {msg}",
+  "toast.license_issued": "Issued {id}…",
+  "toast.license_issue_failed": "Issue failed: {msg}",
+  "toast.license_revoked": "Revoked",
+  "toast.license_revoke_failed": "Revoke failed: {msg}",
+  "toast.license_reactivated": "Re-activated",
+  "toast.license_unrevoke_failed": "Unrevoke failed: {msg}",
+  "toast.license_renewed": "Renewed → {id}…",
+  "toast.license_renew_failed": "Renew failed: {msg}",
+  "toast.license_downloaded": "Downloaded",
+  "toast.license_download_failed": "Download failed: {msg}",
+  "toast.bulk_revoke_result":
+    "Revoked {revoked} · not found {not_found} · already {already}",
+  "toast.bulk_revoke_failed": "Bulk revoke failed: {msg}",
+
+  // ─── Admin users — additions
+  "admin_users.deactivated_msg": "{name} deactivated",
+  "admin_users.reactivated_msg": "{name} reactivated",
+  "admin_users.grant_super": "Grant super-admin (can manage other admins)",
+
+  // ─── License detail
+  "license_detail.section.license": "License",
+  "license_detail.section.features_limits": "Features & limits",
+  "license_detail.dialog.revoke_old_checkbox": "Revoke the previous license",
+
+  // ─── Audit log — empties + dialog
+  "audit.empty.filtered": "No audit events match the current filters.",
+  "audit.placeholder.any_action": "Any action",
+  "audit.placeholder.any_target": "Any target type",
+
+  // ─── Heartbeats detail
+  "heartbeats.detail.section.verdict": "Detector verdict",
+  "heartbeats.detail.field.anomaly": "Anomaly",
+  "heartbeats.detail.field.distinct_fps": "Distinct FPs",
+  "heartbeats.detail.field.threshold": "Threshold",
+  "heartbeats.detail.field.window": "Window",
+  "heartbeats.detail.field.reason": "Reason",
+  "heartbeats.detail.yes": "yes",
+  "heartbeats.detail.no": "no",
+  "heartbeats.detail.section.fingerprints": "Fingerprints seen",
+  "heartbeats.detail.col.fingerprint": "Fingerprint",
+  "heartbeats.detail.col.first_seen": "First seen",
+  "heartbeats.detail.section.recent": "Recent heartbeats",
+  "heartbeats.detail.col.received": "Received",
+  "heartbeats.detail.col.reported": "Reported",
+  "heartbeats.detail.col.api_key": "API key",
+  "heartbeats.detail.col.verifier": "Verifier",
+  "heartbeats.window.1h": "Last 1 hour",
+  "heartbeats.window.24h": "Last 24 hours",
+  "heartbeats.window.7d": "Last 7 days",
+  "heartbeats.window.30d": "Last 30 days",
+
+  // ─── Licenses list — empties + filters
+  "licenses_list.placeholder.any_algo": "Any algorithm",
+  "licenses_list.placeholder.any_mode": "Any mode",
+
+  // ─── API keys — filter placeholders
+  "api_keys.placeholder.any_status": "Any status",
+
+  // ─── Signing keys — filter placeholders + algo info
+  "signing_keys.placeholder.any_algo": "Any algorithm",
+  "signing_keys.placeholder.any_status": "Any status",
+  "signing_keys.algo.ed25519.name": "Ed25519",
+  "signing_keys.algo.ed25519.size": "32 B public / 64 B signature",
+  "signing_keys.algo.ed25519.speed": "sign ≈ 60μs / verify ≈ 200μs",
+  "signing_keys.algo.ed25519.note":
+    "Recommended default: secure curve, fast, small keys; RFC 8032 compliant.",
+  "signing_keys.algo.rsa2048.name": "RSA-PSS 2048",
+  "signing_keys.algo.rsa2048.size": "270 B public / 256 B signature",
+  "signing_keys.algo.rsa2048.speed": "sign ≈ 1ms / verify ≈ 150μs",
+  "signing_keys.algo.rsa2048.note":
+    "FIPS / legacy compatibility; signature 4× larger than Ed25519.",
+  "signing_keys.algo.rsa4096.name": "RSA-PSS 4096",
+  "signing_keys.algo.rsa4096.size": "550 B public / 512 B signature",
+  "signing_keys.algo.rsa4096.speed": "sign ≈ 7ms / verify ≈ 300μs",
+  "signing_keys.algo.rsa4096.note":
+    "Higher-assurance compliance; signing 7× slower than 2048.",
+  "signing_keys.algo.sm2.name": "SM2 (GM/T 0003.2)",
+  "signing_keys.algo.sm2.size": "65 B public / 64 B signature",
+  "signing_keys.algo.sm2.speed": "sign ≈ 1.5ms / verify ≈ 3ms",
+  "signing_keys.algo.sm2.note":
+    "Chinese state cryptography compliance; depends on gmssl library.",
+  "signing_keys.algo.size_label": "size",
+  "signing_keys.algo.perf_label": "perf",
+
+  // ─── Licenses issue — select option labels
+  "issue.mode.offline": "offline — fully detached",
+  "issue.mode.hybrid": "hybrid — offline + heartbeat",
+  "issue.mode.online": "online — server-check each start",
+  "issue.scope.customer_x_product": "customer × product (one license per combo)",
+  "issue.scope.customer_bundle": "customer bundle (one license, many products)",
+  "issue.scope.instance": "instance (one license per deployment)",
+  "issue.algo.ed25519_default": "ed25519 (default)",
+  "issue.algo.sm2": "sm2 (GM)",
+  "issue.binding.none": "none — no fingerprint binding",
+  "issue.binding.soft": "soft — heartbeat-tracked",
+  "issue.binding.hard": "hard — issuer-bound fingerprint",
+
+  // ─── Product detail status select
+  "product.status.active": "active",
+  "product.status.archived": "archived",
+
+  // ─── Dashboard — empties
+  "dashboard.empty.no_activity": "No recent activity.",
+
+  // ─── Audit / dashboard enum labels (action codes, target & actor types)
+  // Synced from backend `app/core/audit/recorder.py` constants — every
+  // ACTION_* / actor / target_type emitted by the server has an entry here.
+  // When the server adds a new code, mirror it in both en.ts and zh-CN.ts.
+  // (`useTCode` falls back to the raw code so unknown codes still render
+  // legibly, but they should be filled in here for a properly localized UI.)
+  "audit.action.auth.login.success": "Login success",
+  "audit.action.auth.login.failure": "Login failure",
+  "audit.action.auth.logout": "Sign out",
+  "audit.action.auth.password.changed": "Password changed",
+  "audit.action.admin.user.created": "Admin user created",
+  "audit.action.admin.user.deactivated": "Admin user deactivated",
+  "audit.action.admin.user.reactivated": "Admin user reactivated",
+  "audit.action.admin.user.password_reset": "Admin password reset",
+  "audit.action.admin.user.deleted": "Admin user deleted",
+  "audit.action.license.issued": "License issued",
+  "audit.action.license.revoked": "License revoked",
+  "audit.action.license.unrevoked": "License unrevoked",
+  "audit.action.license.deleted": "License deleted",
+  "audit.action.license.auto_renewed": "License auto-renewed",
+  "audit.action.license.expiry_warning": "License expiry warning",
+  "audit.action.customer.created": "Customer created",
+  "audit.action.customer.updated": "Customer updated",
+  "audit.action.customer.archived": "Customer archived",
+  "audit.action.customer.deleted": "Customer deleted",
+  "audit.action.product.created": "Product created",
+  "audit.action.product.updated": "Product updated",
+  "audit.action.product.deleted": "Product deleted",
+  "audit.action.key.generated": "Signing key generated",
+  "audit.action.key.rotated": "Signing key rotated",
+  "audit.action.key.revoked": "Signing key revoked",
+  "audit.action.key.deleted": "Signing key deleted",
+  "audit.action.apikey.issued": "API key issued",
+  "audit.action.apikey.revoked": "API key revoked",
+  "audit.action.apikey.deleted": "API key deleted",
+  "audit.target.user": "user",
+  "audit.target.license": "license",
+  "audit.target.license_bulk": "licenses (bulk)",
+  "audit.target.customer": "customer",
+  "audit.target.product": "product",
+  "audit.target.api_key": "API key",
+  "audit.target.signing_key": "signing key",
+  "audit.actor.user": "user",
+  "audit.actor.api_key": "API key",
+  "audit.actor.system": "system",
+
+  // ─── Form / zod validation error messages
+  // These are stored as i18n keys inside zod schemas; the Field renderer
+  // pipes them through `t()` for display. New rules should use a key here too.
+  "form.error.required": "This field is required.",
+  "form.error.required.slug": "Slug is required.",
+  "form.error.required.name": "Name is required.",
+  "form.error.required.username": "Username is required.",
+  "form.error.required.email": "Email is required.",
+  "form.error.required.customer_id": "Customer ID is required.",
+  "form.error.required.product_id": "Product ID is required.",
+  "form.error.required.project_label": "Project label is required.",
+  "form.error.required.expires_at": "Expiry date is required.",
+  "form.error.invalid.email": "Invalid email address.",
+  "form.error.slug_pattern": "Use lowercase letters, digits, and dashes only.",
+  "form.error.password_min": "Password must be at least {n} characters.",
+  "form.error.expires_in_days_range": "Must be 1–{max} days, or empty for no expiry.",
+  "form.error.slug_exists": "Slug already exists.",
+  "form.error.bound_fingerprint_required":
+    "Bound fingerprint is required when binding mode is `hard`.",
 };

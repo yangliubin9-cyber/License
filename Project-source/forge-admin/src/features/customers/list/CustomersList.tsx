@@ -28,10 +28,10 @@ import type { CreateCustomerBody, CustomerResponse } from "@/types/api";
 const createSchema = z.object({
   slug: z
     .string()
-    .min(1, "slug required")
+    .min(1, "form.error.required.slug")
     .max(128)
-    .regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters / digits / dash only"),
-  name: z.string().min(1, "name required").max(256),
+    .regex(/^[a-z0-9][a-z0-9-]*$/, "form.error.slug_pattern"),
+  name: z.string().min(1, "form.error.required.name").max(256),
   contact_email: z.string().max(256).optional().or(z.literal("")),
   contact_name: z.string().max(128).optional().or(z.literal("")),
   region: z.string().max(64).optional().or(z.literal("")),
@@ -158,7 +158,7 @@ function CustomerRow({ customer }: { customer: CustomerResponse }) {
       </td>
       <td className="whitespace-nowrap px-5 py-3">
         <Badge tone={customer.status === "active" ? "success" : "neutral"}>
-          {customer.status}
+          {t(`status.${customer.status}`)}
         </Badge>
       </td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/60">
@@ -202,7 +202,7 @@ function CreateCustomerDialog() {
     onError: (err) => {
       if (err instanceof ApiError && err.status === 409) {
         toast.show(t("customers.toast.slug_exists"), "error");
-        form.setError("slug", { message: "slug already exists" });
+        form.setError("slug", { message: "form.error.slug_exists" });
         return;
       }
       toast.show(`${(err as Error).message}`, "error");
@@ -235,32 +235,32 @@ function CreateCustomerDialog() {
       <DialogContent>
         <DialogTitle>{t("customers.dialog.new")}</DialogTitle>
         <DialogDescription>
-          Slug is the immutable identifier used across licenses and API keys.
+          {t("dialog.desc.customers")}
         </DialogDescription>
         <form onSubmit={onSubmit} className="mt-4 space-y-4">
-          <Field label="Slug" error={form.formState.errors.slug?.message}>
+          <Field label={t("field.slug")} error={form.formState.errors.slug?.message}>
             <Input placeholder="acme" {...form.register("slug")} autoFocus />
           </Field>
-          <Field label="Name" error={form.formState.errors.name?.message}>
+          <Field label={t("field.name")} error={form.formState.errors.name?.message}>
             <Input placeholder="Acme Inc." {...form.register("name")} />
           </Field>
-          <Field label="Contact email">
+          <Field label={t("field.contact_email")}>
             <Input type="email" placeholder="ops@acme.test" {...form.register("contact_email")} />
           </Field>
-          <Field label="Contact name">
+          <Field label={t("field.contact_name")}>
             <Input placeholder="Jane Doe" {...form.register("contact_name")} />
           </Field>
-          <Field label="Region">
+          <Field label={t("field.region")}>
             <Input placeholder="us-east" {...form.register("region")} />
           </Field>
           <div className="flex justify-end gap-2 pt-2">
             <DialogClose asChild>
               <Button type="button" variant="secondary">
-                Cancel
+                {t("common.cancel")}
               </Button>
             </DialogClose>
             <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Creating…" : "Create"}
+              {mutation.isPending ? t("common.creating") : t("action.create")}
             </Button>
           </div>
         </form>
@@ -278,11 +278,13 @@ function Field({
   error?: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
+  const localizedError = error ? t(error) : undefined;
   return (
     <div className="space-y-1.5">
       <Label>{label}</Label>
       {children}
-      {error && <div className="text-xs text-red-600">{error}</div>}
+      {localizedError && <div className="text-xs text-red-600">{localizedError}</div>}
     </div>
   );
 }

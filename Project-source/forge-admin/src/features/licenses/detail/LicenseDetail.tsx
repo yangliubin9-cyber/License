@@ -53,18 +53,18 @@ export default function LicenseDetailPage() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.show("Downloaded", "success");
+      toast.show(t("toast.license_downloaded"), "success");
     },
-    onError: (err) => toast.show(`Download failed: ${(err as Error).message}`, "error"),
+    onError: (err) => toast.show(t("toast.license_download_failed", { msg: (err as Error).message }), "error"),
   });
 
   const unrevokeMutation = useMutation({
     mutationFn: () => unrevokeLicense(id),
     onSuccess: () => {
-      toast.show("Re-activated", "success");
+      toast.show(t("toast.license_reactivated"), "success");
       queryClient.invalidateQueries({ queryKey: detailKey });
     },
-    onError: (err) => toast.show(`Unrevoke failed: ${(err as Error).message}`, "error"),
+    onError: (err) => toast.show(t("toast.license_unrevoke_failed", { msg: (err as Error).message }), "error"),
   });
 
   if (detail.isLoading) {
@@ -103,7 +103,7 @@ export default function LicenseDetailPage() {
           <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-tight">
             <span className="font-mono text-base text-fg/90">{lic.license_id}</span>
             <Badge tone={lic.revoked ? "danger" : expired ? "warning" : "success"}>
-              {lic.revoked ? "revoked" : expired ? "expired" : "active"}
+              {lic.revoked ? t("status.revoked") : expired ? t("status.expired") : t("status.active")}
             </Badge>
           </h1>
         </div>
@@ -113,7 +113,7 @@ export default function LicenseDetailPage() {
             onClick={() => downloadMutation.mutate()}
             disabled={downloadMutation.isPending}
           >
-            {downloadMutation.isPending ? `${t("detail.action.download_forge")}…` : t("detail.action.download_forge")}
+            {downloadMutation.isPending ? t("action.downloading") : t("detail.action.download_forge")}
           </Button>
           <RenewDialog licenseId={lic.license_id} currentExpiresAt={lic.expires_at} />
           {lic.revoked ? (
@@ -122,7 +122,7 @@ export default function LicenseDetailPage() {
               onClick={() => unrevokeMutation.mutate()}
               disabled={unrevokeMutation.isPending}
             >
-              {unrevokeMutation.isPending ? "Reactivating…" : "Reactivate"}
+              {unrevokeMutation.isPending ? t("action.reactivating") : t("action.reactivate")}
             </Button>
           ) : (
             <RevokeDialog licenseId={lic.license_id} />
@@ -132,29 +132,29 @@ export default function LicenseDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>License</CardTitle>
+          <CardTitle>{t("license_detail.section.license")}</CardTitle>
         </CardHeader>
         <CardBody className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <Meta label="Customer" value={lic.customer_id} />
-          <Meta label="Product" value={lic.product_id} />
-          <Meta label="Mode" value={lic.mode} />
-          <Meta label="Scope" value={lic.scope} />
-          <Meta label="Algorithm" value={lic.algorithm} />
-          <Meta label="Binding" value={lic.binding} />
-          <Meta label="Signing key" value={lic.signing_key_id} mono />
-          <Meta label="Bound fingerprint" value={lic.bound_fingerprint ?? "—"} mono />
-          <Meta label="Issued at" value={new Date(lic.issued_at).toLocaleString()} />
-          <Meta label="Expires at" value={expiresAt.toLocaleString()} />
+          <Meta label={t("page.licenses.col.customer")} value={lic.customer_id} />
+          <Meta label={t("page.licenses.col.product")} value={lic.product_id} />
+          <Meta label={t("field.mode")} value={lic.mode} />
+          <Meta label={t("field.scope")} value={lic.scope} />
+          <Meta label={t("page.licenses.col.algorithm")} value={lic.algorithm} />
+          <Meta label={t("field.binding")} value={lic.binding} />
+          <Meta label={t("field.signing_key")} value={lic.signing_key_id} mono />
+          <Meta label={t("field.bound_fingerprint")} value={lic.bound_fingerprint ?? t("common.dash")} mono />
+          <Meta label={t("field.issued_at")} value={new Date(lic.issued_at).toLocaleString()} />
+          <Meta label={t("field.expires_at")} value={expiresAt.toLocaleString()} />
         </CardBody>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Features &amp; limits</CardTitle>
+          <CardTitle>{t("license_detail.section.features_limits")}</CardTitle>
         </CardHeader>
         <CardBody className="grid gap-4 sm:grid-cols-2">
-          <JsonBox title="Features" data={lic.features} />
-          <JsonBox title="Limits" data={lic.limits} />
+          <JsonBox title={t("field.features_short")} data={lic.features} />
+          <JsonBox title={t("field.limits_short")} data={lic.limits} />
         </CardBody>
       </Card>
     </div>
@@ -171,12 +171,13 @@ function Meta({ label, value, mono = false }: { label: string; value: string; mo
 }
 
 function JsonBox({ title, data }: { title: string; data: Record<string, unknown> }) {
+  const t = useT();
   const empty = Object.keys(data ?? {}).length === 0;
   return (
     <div>
       <div className="text-xs uppercase tracking-wider text-fg/50">{title}</div>
       <pre className="mt-1 max-h-48 overflow-auto rounded-lg border border-border bg-muted/30 p-3 font-mono text-xs">
-        {empty ? "(empty)" : JSON.stringify(data, null, 2)}
+        {empty ? t("common.empty_object") : JSON.stringify(data, null, 2)}
       </pre>
     </div>
   );
@@ -187,33 +188,33 @@ function RevokeDialog({ licenseId }: { licenseId: string }) {
   const [reason, setReason] = React.useState("");
   const queryClient = useQueryClient();
   const toast = useToast();
+  const t = useT();
   const mutation = useMutation({
     mutationFn: () => revokeLicense(licenseId, reason),
     onSuccess: () => {
-      toast.show("Revoked", "success");
+      toast.show(t("toast.license_revoked"), "success");
       queryClient.invalidateQueries({ queryKey: ["licenses", "detail", licenseId] });
       queryClient.invalidateQueries({ queryKey: ["licenses", "list"] });
       setOpen(false);
     },
-    onError: (err) => toast.show(`Revoke failed: ${(err as Error).message}`, "error"),
+    onError: (err) => toast.show(t("toast.license_revoke_failed", { msg: (err as Error).message }), "error"),
   });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button variant="danger" onClick={() => setOpen(true)}>
-        Revoke
+        {t("action.revoke")}
       </Button>
       <DialogContent>
-        <DialogTitle>Revoke license</DialogTitle>
+        <DialogTitle>{t("dialog.title.revoke_license")}</DialogTitle>
         <DialogDescription>
-          The license will be added to the CRL. Verifiers refresh the CRL on schedule; existing
-          deployments may continue to validate until then.
+          {t("dialog.desc.revoke_license")}
         </DialogDescription>
         <div className="mt-4 space-y-2">
-          <Label htmlFor="revoke-reason">Reason (audit only)</Label>
+          <Label htmlFor="revoke-reason">{t("field.reason_audit")}</Label>
           <Input
             id="revoke-reason"
-            placeholder="e.g. customer-requested"
+            placeholder={t("placeholder.revoke_reason_license")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -221,7 +222,7 @@ function RevokeDialog({ licenseId }: { licenseId: string }) {
         <div className="mt-5 flex justify-end gap-2">
           <DialogClose asChild>
             <Button type="button" variant="secondary">
-              Cancel
+              {t("common.cancel")}
             </Button>
           </DialogClose>
           <Button
@@ -230,7 +231,7 @@ function RevokeDialog({ licenseId }: { licenseId: string }) {
             onClick={() => mutation.mutate()}
             disabled={mutation.isPending}
           >
-            {mutation.isPending ? "Revoking…" : "Confirm revoke"}
+            {mutation.isPending ? t("action.revoking") : t("action.confirm_revoke")}
           </Button>
         </div>
       </DialogContent>
@@ -254,6 +255,7 @@ function RenewDialog({
   const [revokeOld, setRevokeOld] = React.useState(true);
   const navigate = useNavigate();
   const toast = useToast();
+  const t = useT();
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: () =>
@@ -262,28 +264,27 @@ function RenewDialog({
         revoke_old: revokeOld,
       }),
     onSuccess: (renewed) => {
-      toast.show(`Renewed → ${renewed.new_license_id.slice(0, 8)}…`, "success");
+      toast.show(t("toast.license_renewed", { id: renewed.new_license_id.slice(0, 8) }), "success");
       queryClient.invalidateQueries({ queryKey: ["licenses", "list"] });
       setOpen(false);
       navigate(`/licenses/${renewed.new_license_id}`);
     },
-    onError: (err) => toast.show(`Renew failed: ${(err as Error).message}`, "error"),
+    onError: (err) => toast.show(t("toast.license_renew_failed", { msg: (err as Error).message }), "error"),
   });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button variant="secondary" onClick={() => setOpen(true)}>
-        Renew
+        {t("action.renew")}
       </Button>
       <DialogContent>
-        <DialogTitle>Renew license</DialogTitle>
+        <DialogTitle>{t("dialog.title.renew_license")}</DialogTitle>
         <DialogDescription>
-          Issue a new license for the same customer / product with an extended expiry. The
-          original can optionally be revoked atomically.
+          {t("dialog.desc.renew_license")}
         </DialogDescription>
         <div className="mt-4 space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="renew-date">New expiry (UTC)</Label>
+            <Label htmlFor="renew-date">{t("field.new_expiry_utc")}</Label>
             <Input
               id="renew-date"
               type="date"
@@ -297,13 +298,13 @@ function RenewDialog({
               checked={revokeOld}
               onChange={(e) => setRevokeOld(e.target.checked)}
             />
-            Revoke the previous license
+            {t("license_detail.dialog.revoke_old_checkbox")}
           </label>
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <DialogClose asChild>
             <Button type="button" variant="secondary">
-              Cancel
+              {t("common.cancel")}
             </Button>
           </DialogClose>
           <Button
@@ -311,7 +312,7 @@ function RenewDialog({
             onClick={() => mutation.mutate()}
             disabled={mutation.isPending}
           >
-            {mutation.isPending ? "Renewing…" : "Renew"}
+            {mutation.isPending ? t("action.renewing") : t("action.renew")}
           </Button>
         </div>
       </DialogContent>

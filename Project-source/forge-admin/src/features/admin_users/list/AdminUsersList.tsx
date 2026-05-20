@@ -37,14 +37,15 @@ const MIN_PW = 12;
 const createSchema = z.object({
   username: z
     .string()
-    .min(1, "username required")
+    .min(1, "form.error.required.username")
     .max(64),
   email: z
     .string()
-    .min(3, "email required")
+    .min(3, "form.error.required.email")
     .max(256)
-    .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "invalid email"),
-  password: z.string().min(MIN_PW, `password must be ≥ ${MIN_PW} chars`).max(512),
+    .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "form.error.invalid.email"),
+  // password_min carries an `{n}` placeholder filled at render time
+  password: z.string().min(MIN_PW, "form.error.password_min").max(512),
   is_super: z.boolean().optional(),
 });
 type CreateFormValues = z.infer<typeof createSchema>;
@@ -138,7 +139,7 @@ function Row({
   const deactivate = useMutation({
     mutationFn: () => deactivateAdminUser(entry.id),
     onSuccess: () => {
-      toast.show(`${entry.username} ${t("admin_users.deactivate").toLowerCase()}`, "success");
+      toast.show(t("admin_users.deactivated_msg", { name: entry.username }), "success");
       queryClient.invalidateQueries({ queryKey: adminsQueryKey });
     },
     onError: (err) => toast.show(`${(err as Error).message}`, "error"),
@@ -146,7 +147,7 @@ function Row({
   const reactivate = useMutation({
     mutationFn: () => reactivateAdminUser(entry.id),
     onSuccess: () => {
-      toast.show(`${entry.username} ${t("admin_users.reactivate").toLowerCase()}`, "success");
+      toast.show(t("admin_users.reactivated_msg", { name: entry.username }), "success");
       queryClient.invalidateQueries({ queryKey: adminsQueryKey });
     },
     onError: (err) => toast.show(`${(err as Error).message}`, "error"),
@@ -160,13 +161,13 @@ function Row({
       </td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/80">{entry.email}</td>
       <td className="whitespace-nowrap px-5 py-3">
-        {entry.is_super ? <Badge tone="success">super</Badge> : <Badge tone="neutral">admin</Badge>}
+        {entry.is_super ? <Badge tone="success">{t("role.super")}</Badge> : <Badge tone="neutral">{t("role.admin")}</Badge>}
       </td>
       <td className="whitespace-nowrap px-5 py-3">
-        {entry.is_active ? <Badge tone="success">active</Badge> : <Badge tone="danger">inactive</Badge>}
+        {entry.is_active ? <Badge tone="success">{t("status.active")}</Badge> : <Badge tone="danger">{t("status.inactive")}</Badge>}
       </td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/60">
-        {entry.last_login_at ? new Date(entry.last_login_at).toLocaleString() : "—"}
+        {entry.last_login_at ? new Date(entry.last_login_at).toLocaleString() : t("common.dash")}
       </td>
       <td className="whitespace-nowrap px-5 py-3 text-right">
         <div className="flex justify-end gap-2">
@@ -248,7 +249,7 @@ function CreateUserDialog() {
         is_super: body.is_super ?? false,
       }),
     onSuccess: () => {
-      toast.show("Admin created", "success");
+      toast.show(t("toast.admin_created"), "success");
       queryClient.invalidateQueries({ queryKey: adminsQueryKey });
       setOpen(false);
       form.reset();
@@ -258,7 +259,7 @@ function CreateUserDialog() {
         toast.show(err.message, "error");
         return;
       }
-      toast.show(`Create failed: ${(err as Error).message}`, "error");
+      toast.show(t("toast.admin_create_failed", { msg: (err as Error).message }), "error");
     },
   });
 
@@ -280,31 +281,30 @@ function CreateUserDialog() {
       <DialogContent>
         <DialogTitle>{t("admin_users.dialog.add")}</DialogTitle>
         <DialogDescription>
-          The new admin can log in immediately with the password you set. Share it out-of-band; the
-          user should change it on first login.
+          {t("dialog.desc.admin_users")}
         </DialogDescription>
         <form onSubmit={onSubmit} className="mt-4 space-y-4">
-          <Field label="Username" error={form.formState.errors.username?.message}>
+          <Field label={t("field.username")} error={form.formState.errors.username?.message}>
             <Input autoFocus {...form.register("username")} />
           </Field>
-          <Field label="Email" error={form.formState.errors.email?.message}>
+          <Field label={t("field.email")} error={form.formState.errors.email?.message}>
             <Input type="email" {...form.register("email")} />
           </Field>
-          <Field label={`Initial password (≥${MIN_PW} chars)`} error={form.formState.errors.password?.message}>
+          <Field label={t("field.initial_password", { n: MIN_PW })} error={form.formState.errors.password?.message}>
             <Input type="password" autoComplete="new-password" {...form.register("password")} />
           </Field>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" {...form.register("is_super")} />
-            Grant super-admin (can manage other admins)
+            {t("admin_users.grant_super")}
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <DialogClose asChild>
               <Button type="button" variant="secondary">
-                Cancel
+                {t("common.cancel")}
               </Button>
             </DialogClose>
             <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Creating…" : "Create"}
+              {mutation.isPending ? t("common.creating") : t("action.create")}
             </Button>
           </div>
         </form>
@@ -323,16 +323,16 @@ function ResetPasswordDialog({ entry }: { entry: AdminUserEntry }) {
   const mutation = useMutation({
     mutationFn: () => resetAdminUserPassword(entry.id, { new_password: pw }),
     onSuccess: () => {
-      toast.show(`${entry.username}'s password reset`, "success");
+      toast.show(t("toast.admin_password_reset", { name: entry.username }), "success");
       setOpen(false);
       setPw("");
     },
     onError: (err) => {
       if (err instanceof ApiError && (err.status === 400 || err.status === 422)) {
-        setLocalError(err.message || `password must be ≥ ${MIN_PW} chars`);
+        setLocalError(err.message || t("form.error.password_min", { n: MIN_PW }));
         return;
       }
-      toast.show(`Reset failed: ${(err as Error).message}`, "error");
+      toast.show(t("toast.admin_reset_failed", { msg: (err as Error).message }), "error");
     },
   });
 
@@ -351,11 +351,10 @@ function ResetPasswordDialog({ entry }: { entry: AdminUserEntry }) {
       <DialogContent>
         <DialogTitle>{t("admin_users.reset_password")} — {entry.username}</DialogTitle>
         <DialogDescription>
-          Set a new password for this admin. They will be logged out (if currently signed in) and
-          must use the new password.
+          {t("dialog.desc.reset_password")}
         </DialogDescription>
         <div className="mt-4 space-y-2">
-          <Label>New password (≥ {MIN_PW} chars)</Label>
+          <Label>{t("field.new_password", { n: MIN_PW })}</Label>
           <Input
             type="password"
             autoComplete="new-password"
@@ -395,11 +394,15 @@ function Field({
   error?: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
+  // Error message coming from zod is an i18n key; render via t() so it shows
+  // in the active locale. password_min carries an {n} placeholder.
+  const localizedError = error ? t(error, { n: MIN_PW }) : undefined;
   return (
     <div className="space-y-1.5">
       <Label>{label}</Label>
       {children}
-      {error && <div className="text-xs text-red-600 dark:text-red-400">{error}</div>}
+      {localizedError && <div className="text-xs text-red-600 dark:text-red-400">{localizedError}</div>}
     </div>
   );
 }

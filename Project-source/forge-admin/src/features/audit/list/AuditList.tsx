@@ -15,44 +15,61 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { listAuditLog, type AuditLogQuery } from "@/lib/api/audit";
-import { useT } from "@/lib/i18n";
+import { useT, useTCode } from "@/lib/i18n";
 import type { AuditLogEntry } from "@/types/api";
 
 const PAGE_SIZE = 100;
 
-// 与后端 ACTION_* 常量保持一致
-const ACTION_ITEMS = [
-  { value: "", label: "Any action" },
-  { value: "auth.login.success", label: "auth.login.success" },
-  { value: "auth.login.failure", label: "auth.login.failure" },
-  { value: "auth.logout", label: "auth.logout" },
-  { value: "license.issued", label: "license.issued" },
-  { value: "license.revoked", label: "license.revoked" },
-  { value: "license.unrevoked", label: "license.unrevoked" },
-  { value: "customer.created", label: "customer.created" },
-  { value: "customer.updated", label: "customer.updated" },
-  { value: "customer.archived", label: "customer.archived" },
-  { value: "product.created", label: "product.created" },
-  { value: "product.updated", label: "product.updated" },
-  { value: "key.generated", label: "key.generated" },
-  { value: "key.rotated", label: "key.rotated" },
-  { value: "key.revoked", label: "key.revoked" },
-  { value: "apikey.issued", label: "apikey.issued" },
-  { value: "apikey.revoked", label: "apikey.revoked" },
+// Action/target option lists are built inside the component so the "Any …"
+// labels can be localized. The action codes themselves are stable enum values
+// (kept in sync with backend ACTION_* constants) and shown raw.
+// Keep in sync with backend `app/core/audit/recorder.py` ACTION_* constants
+// and the target_type / actor_type values emitted from API routes.
+const ACTION_CODES = [
+  "auth.login.success",
+  "auth.login.failure",
+  "auth.logout",
+  "auth.password.changed",
+  "admin.user.created",
+  "admin.user.deactivated",
+  "admin.user.reactivated",
+  "admin.user.password_reset",
+  "admin.user.deleted",
+  "license.issued",
+  "license.revoked",
+  "license.unrevoked",
+  "license.deleted",
+  "license.auto_renewed",
+  "license.expiry_warning",
+  "customer.created",
+  "customer.updated",
+  "customer.archived",
+  "customer.deleted",
+  "product.created",
+  "product.updated",
+  "product.deleted",
+  "key.generated",
+  "key.rotated",
+  "key.revoked",
+  "key.deleted",
+  "apikey.issued",
+  "apikey.revoked",
+  "apikey.deleted",
 ];
 
-const TARGET_ITEMS = [
-  { value: "", label: "Any target type" },
-  { value: "user", label: "user" },
-  { value: "license", label: "license" },
-  { value: "customer", label: "customer" },
-  { value: "product", label: "product" },
-  { value: "api_key", label: "api_key" },
-  { value: "signing_key", label: "signing_key" },
+const TARGET_CODES = [
+  "user",
+  "license",
+  "license_bulk",
+  "customer",
+  "product",
+  "api_key",
+  "signing_key",
 ];
 
 export default function AuditLogPage() {
   const t = useT();
+  const tCode = useTCode();
   const [action, setAction] = React.useState("");
   const [targetType, setTargetType] = React.useState("");
   const [actorId, setActorId] = React.useState("");
@@ -78,6 +95,15 @@ export default function AuditLogPage() {
     queryFn: () => listAuditLog(query),
     placeholderData: (prev) => prev,
   });
+
+  const ACTION_ITEMS = [
+    { value: "", label: t("audit.placeholder.any_action") },
+    ...ACTION_CODES.map((code) => ({ value: code, label: tCode("audit.action", code) })),
+  ];
+  const TARGET_ITEMS = [
+    { value: "", label: t("audit.placeholder.any_target") },
+    ...TARGET_CODES.map((code) => ({ value: code, label: tCode("audit.target", code) })),
+  ];
 
   const exportCsvUrl = (() => {
     const params = new URLSearchParams();
@@ -154,21 +180,21 @@ export default function AuditLogPage() {
               {list.isLoading && (
                 <tr>
                   <td colSpan={6} className="px-5 py-8 text-center text-fg/50">
-                    Loading…
+                    {t("common.loading")}
                   </td>
                 </tr>
               )}
               {list.isError && (
                 <tr>
                   <td colSpan={6} className="px-5 py-8 text-center text-red-600">
-                    Failed to load: {(list.error as Error).message}
+                    {t("detail.toast.load_failed")}: {(list.error as Error).message}
                   </td>
                 </tr>
               )}
               {list.data?.items.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-5 py-8 text-center text-fg/50">
-                    No audit events match the current filters.
+                    {t("audit.empty.filtered")}
                   </td>
                 </tr>
               )}
@@ -183,7 +209,7 @@ export default function AuditLogPage() {
       <div className="flex items-center justify-end gap-3 text-sm">
         <span className="text-fg/60">
           {t("licenses.page_offset")} {offset}
-          {list.data?.items.length ? ` · ${t("licenses.on_page_n").replace("{n}", String(list.data.items.length))}` : ""}
+          {list.data?.items.length ? ` · ${t("licenses.on_page_n", { n: list.data.items.length })}` : ""}
         </span>
         <Button
           variant="secondary"
@@ -226,6 +252,7 @@ function AuditRow({
   onInspect: (entry: AuditLogEntry) => void;
 }) {
   const t = useT();
+  const tCode = useTCode();
   const tone: React.ComponentProps<typeof Badge>["tone"] = entry.action.includes("failure")
     ? "danger"
     : entry.action.includes("revoked") || entry.action.includes("archived")
@@ -237,18 +264,18 @@ function AuditRow({
         {new Date(entry.occurred_at).toLocaleString()}
       </td>
       <td className="whitespace-nowrap px-5 py-3 font-mono text-xs">
-        <span className="text-fg/50">{entry.actor_type}:</span>
+        <span className="text-fg/50">{tCode("audit.actor", entry.actor_type)}:</span>
         {entry.actor_id}
       </td>
       <td className="whitespace-nowrap px-5 py-3">
-        <Badge tone={tone}>{entry.action}</Badge>
+        <Badge tone={tone}>{tCode("audit.action", entry.action)}</Badge>
       </td>
       <td className="whitespace-nowrap px-5 py-3 font-mono text-xs">
-        <span className="text-fg/50">{entry.target_type}:</span>
+        <span className="text-fg/50">{tCode("audit.target", entry.target_type)}:</span>
         {entry.target_id}
       </td>
       <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-fg/60">
-        {entry.client_ip ?? "—"}
+        {entry.client_ip ?? t("common.dash")}
       </td>
       <td className="whitespace-nowrap px-5 py-3 text-right">
         <Button variant="ghost" size="sm" onClick={() => onInspect(entry)}>
@@ -266,32 +293,34 @@ function PayloadDialog({
   entry: AuditLogEntry | null;
   onClose: () => void;
 }) {
+  const t = useT();
+  const tCode = useTCode();
   return (
     <Dialog open={Boolean(entry)} onOpenChange={(v) => (v ? null : onClose())}>
       <DialogContent>
         {entry && (
           <>
-            <DialogTitle>Audit event #{entry.id}</DialogTitle>
+            <DialogTitle>{t("dialog.title.audit_event", { id: entry.id })}</DialogTitle>
             <DialogDescription>
-              {entry.actor_type}:{entry.actor_id} → {entry.action} on {entry.target_type}:
+              {tCode("audit.actor", entry.actor_type)}:{entry.actor_id} → {tCode("audit.action", entry.action)} · {tCode("audit.target", entry.target_type)}:
               {entry.target_id}
             </DialogDescription>
             <div className="mt-4 space-y-3 text-sm">
-              <Field label="Request ID" value={entry.request_id ?? "—"} mono />
-              <Field label="Client IP" value={entry.client_ip ?? "—"} mono />
-              <Field label="User-Agent" value={entry.user_agent ?? "—"} />
+              <Field label={t("field.request_id")} value={entry.request_id ?? t("common.dash")} mono />
+              <Field label={t("field.client_ip")} value={entry.client_ip ?? t("common.dash")} mono />
+              <Field label={t("field.user_agent")} value={entry.user_agent ?? t("common.dash")} />
               <div>
-                <div className="text-xs uppercase tracking-wider text-fg/50">Payload</div>
+                <div className="text-xs uppercase tracking-wider text-fg/50">{t("field.payload")}</div>
                 <pre className="mt-1 max-h-72 overflow-auto rounded-lg border border-border bg-muted/30 p-3 font-mono text-xs">
                   {Object.keys(entry.payload ?? {}).length === 0
-                    ? "(empty)"
+                    ? t("common.empty_object")
                     : JSON.stringify(entry.payload, null, 2)}
                 </pre>
               </div>
             </div>
             <div className="mt-5 flex justify-end">
               <DialogClose asChild>
-                <Button type="button">Close</Button>
+                <Button type="button">{t("action.close")}</Button>
               </DialogClose>
             </div>
           </>

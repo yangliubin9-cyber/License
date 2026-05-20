@@ -10,16 +10,15 @@ import { getHeartbeatSummary } from "@/lib/api/heartbeats";
 import { useT } from "@/lib/i18n";
 import type { HeartbeatSummaryItem } from "@/types/api";
 
-const WINDOW_ITEMS = [
-  { value: "3600", label: "Last 1 hour" },
-  { value: "86400", label: "Last 24 hours" },
-  { value: "604800", label: "Last 7 days" },
-  { value: "2592000", label: "Last 30 days" },
-];
-
 export default function HeartbeatsSummaryPage() {
   const t = useT();
   const [windowSeconds, setWindowSeconds] = React.useState("86400");
+  const WINDOW_ITEMS = [
+    { value: "3600", label: t("heartbeats.window.1h") },
+    { value: "86400", label: t("heartbeats.window.24h") },
+    { value: "604800", label: t("heartbeats.window.7d") },
+    { value: "2592000", label: t("heartbeats.window.30d") },
+  ];
 
   const query = useQuery({
     queryKey: ["heartbeats", "summary", windowSeconds],
@@ -139,6 +138,7 @@ function StatCard({
 }
 
 function Row({ item }: { item: HeartbeatSummaryItem }) {
+  const t = useT();
   return (
     <tr className="transition-soft hover:bg-muted/40">
       <td className="whitespace-nowrap px-5 py-3 font-mono text-xs">
@@ -156,9 +156,9 @@ function Row({ item }: { item: HeartbeatSummaryItem }) {
       </td>
       <td className="whitespace-nowrap px-5 py-3">
         {item.anomaly ? (
-          <Badge tone="danger">anomaly</Badge>
+          <Badge tone="danger">{t("status.anomaly")}</Badge>
         ) : (
-          <Badge tone="success">normal</Badge>
+          <Badge tone="success">{t("status.normal")}</Badge>
         )}
       </td>
     </tr>

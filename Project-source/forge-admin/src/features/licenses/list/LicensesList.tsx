@@ -27,19 +27,7 @@ import { useT } from "@/lib/i18n";
 import type { LicenseSummary } from "@/types/api";
 
 const PAGE_SIZE = 50;
-const ALGO_ITEMS = [
-  { value: "", label: "Any algorithm" },
-  { value: "ed25519", label: "ed25519" },
-  { value: "rsa2048", label: "rsa2048" },
-  { value: "rsa4096", label: "rsa4096" },
-  { value: "sm2", label: "sm2" },
-];
-const MODE_ITEMS = [
-  { value: "", label: "Any mode" },
-  { value: "offline", label: "offline" },
-  { value: "hybrid", label: "hybrid" },
-  { value: "online", label: "online" },
-];
+// Filter option lists are built inside the component so the "Any …" labels can be localized.
 
 export default function LicensesListPage() {
   const t = useT();
@@ -72,6 +60,20 @@ export default function LicensesListPage() {
     queryFn: () => listLicenses(query),
     placeholderData: (prev) => prev,
   });
+
+  const ALGO_ITEMS = [
+    { value: "", label: t("licenses_list.placeholder.any_algo") },
+    { value: "ed25519", label: "ed25519" },
+    { value: "rsa2048", label: "rsa2048" },
+    { value: "rsa4096", label: "rsa4096" },
+    { value: "sm2", label: "sm2" },
+  ];
+  const MODE_ITEMS = [
+    { value: "", label: t("licenses_list.placeholder.any_mode") },
+    { value: "offline", label: "offline" },
+    { value: "hybrid", label: "hybrid" },
+    { value: "online", label: "online" },
+  ];
 
   const toggleOne = (id: string) =>
     setSelected((prev) => {
@@ -181,14 +183,14 @@ export default function LicensesListPage() {
               {list.isLoading && (
                 <tr>
                   <td colSpan={9} className="px-5 py-8 text-center text-fg/50">
-                    Loading…
+                    {t("common.loading")}
                   </td>
                 </tr>
               )}
               {list.isError && (
                 <tr>
                   <td colSpan={9} className="px-5 py-8 text-center text-red-600">
-                    Failed to load: {(list.error as Error).message}
+                    {t("detail.toast.load_failed")}: {(list.error as Error).message}
                   </td>
                 </tr>
               )}
@@ -296,8 +298,8 @@ function LicenseRow({
       <td className="whitespace-nowrap px-5 py-3 text-fg/80">{row.binding}</td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/70">
         {expiresAt.toLocaleDateString()}{" "}
-        {row.is_revoked && <Badge tone="danger">revoked</Badge>}
-        {!row.is_revoked && expired && <Badge tone="warning">expired</Badge>}
+        {row.is_revoked && <Badge tone="danger">{t("status.revoked")}</Badge>}
+        {!row.is_revoked && expired && <Badge tone="warning">{t("status.expired")}</Badge>}
       </td>
       <td className="whitespace-nowrap px-5 py-3">
         <Button variant="danger" size="sm" onClick={() => setOpen(true)}>
@@ -333,7 +335,11 @@ function BulkRevokeDialog({
     mutationFn: () => bulkRevokeLicenses({ license_ids: licenseIds, reason }),
     onSuccess: (r) => {
       toast.show(
-        `Revoked ${r.revoked_count} · not found ${r.not_found_count} · already ${r.already_revoked_count}`,
+        t("toast.bulk_revoke_result", {
+          revoked: r.revoked_count,
+          not_found: r.not_found_count,
+          already: r.already_revoked_count,
+        }),
         "success",
       );
       queryClient.invalidateQueries({ queryKey: ["licenses", "list"] });
@@ -341,25 +347,23 @@ function BulkRevokeDialog({
       setReason("");
       onDone();
     },
-    onError: (err) => toast.show(`Bulk revoke failed: ${(err as Error).message}`, "error"),
+    onError: (err) => toast.show(t("toast.bulk_revoke_failed", { msg: (err as Error).message }), "error"),
   });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button variant="danger" size="sm" onClick={() => setOpen(true)}>
-        {t("page.licenses.bulk_revoke_n").replace("{n}", String(licenseIds.length))}
+        {t("page.licenses.bulk_revoke_n", { n: licenseIds.length })}
       </Button>
       <DialogContent>
-        <DialogTitle>{t("licenses.bulk_revoke_dialog_title").replace("{n}", String(licenseIds.length))}</DialogTitle>
+        <DialogTitle>{t("licenses.bulk_revoke_dialog_title", { n: licenseIds.length })}</DialogTitle>
         <DialogDescription>
-          Revoked licenses can no longer be heart-beated. End-customer apps in `hybrid` /
-          `online` mode start failing at next recheck. This action is recorded in audit log
-          as a single bulk event.
+          {t("dialog.desc.bulk_revoke")}
         </DialogDescription>
         <div className="mt-4 space-y-2">
-          <Label>Reason (audit only)</Label>
+          <Label>{t("field.reason_audit")}</Label>
           <Input
-            placeholder="e.g. contract terminated, security incident"
+            placeholder={t("placeholder.bulk_revoke_reason")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -376,7 +380,7 @@ function BulkRevokeDialog({
           >
             {mutation.isPending
               ? t("licenses.bulk_revoking")
-              : t("page.licenses.bulk_revoke_n").replace("{n}", String(licenseIds.length))}
+              : t("page.licenses.bulk_revoke_n", { n: licenseIds.length })}
           </Button>
         </div>
       </DialogContent>

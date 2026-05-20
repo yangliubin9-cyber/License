@@ -14,10 +14,7 @@ import { getProduct, updateProduct } from "@/lib/api/products";
 import { useT } from "@/lib/i18n";
 import type { ProductResponse, UpdateProductBody } from "@/types/api";
 
-const STATUS_ITEMS = [
-  { value: "active", label: "active" },
-  { value: "archived", label: "archived" },
-];
+// STATUS_ITEMS is built inside EditCard so labels can be localized.
 
 export default function ProductDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
@@ -74,7 +71,7 @@ export default function ProductDetailPage() {
           <h1 className="mt-1 flex items-center gap-3 text-2xl font-semibold tracking-tight">
             {product.name}
             <Badge tone={product.status === "active" ? "success" : "neutral"}>
-              {product.status}
+              {t(`status.${product.status}`)}
             </Badge>
           </h1>
           <div className="mt-1 font-mono text-xs text-fg/60">{product.slug}</div>
@@ -133,7 +130,7 @@ function EditCard({
       features = f;
       limits = l;
     } catch (err) {
-      toast.show(`Invalid JSON: ${(err as Error).message}`, "error");
+      toast.show(t("common.invalid_json", { msg: (err as Error).message }), "error");
       return;
     }
     onSubmit({
@@ -146,36 +143,41 @@ function EditCard({
     });
   }
 
+  const STATUS_ITEMS = [
+    { value: "active", label: t("status.active") },
+    { value: "archived", label: t("status.archived") },
+  ];
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t("detail.section.profile")}</CardTitle>
       </CardHeader>
       <CardBody className="space-y-4">
-        <Row label="Name">
+        <Row label={t("field.name")}>
           <Input value={name} onChange={(e) => setName(e.target.value)} />
         </Row>
-        <Row label="Version">
+        <Row label={t("field.version")}>
           <Input value={version} onChange={(e) => setVersion(e.target.value)} />
         </Row>
-        <Row label="Description">
+        <Row label={t("field.description")}>
           <Input value={description} onChange={(e) => setDescription(e.target.value)} />
         </Row>
-        <Row label="Status">
+        <Row label={t("common.status")}>
           <Select
             value={status}
             onValueChange={(v) => setStatus(v as "active" | "archived")}
             items={STATUS_ITEMS}
           />
         </Row>
-        <Row label="Features schema">
+        <Row label={t("field.features_schema_short")}>
           <textarea
             className="min-h-[7rem] w-full rounded-lg border border-border bg-bg p-2 font-mono text-xs"
             value={featuresJson}
             onChange={(e) => setFeaturesJson(e.target.value)}
           />
         </Row>
-        <Row label="Default limits">
+        <Row label={t("field.default_limits_short")}>
           <textarea
             className="min-h-[7rem] w-full rounded-lg border border-border bg-bg p-2 font-mono text-xs"
             value={limitsJson}
@@ -200,10 +202,10 @@ function MetadataCard({ product }: { product: ProductResponse }) {
         <CardTitle>{t("detail.section.metadata")}</CardTitle>
       </CardHeader>
       <CardBody className="grid gap-3 text-sm sm:grid-cols-2">
-        <Meta label="Product ID" value={product.id} mono />
-        <Meta label="Slug" value={product.slug} mono />
-        <Meta label="Created at" value={new Date(product.created_at).toLocaleString()} />
-        <Meta label="Updated at" value={new Date(product.updated_at).toLocaleString()} />
+        <Meta label={t("field.product_id")} value={product.id} mono />
+        <Meta label={t("field.slug")} value={product.slug} mono />
+        <Meta label={t("field.created_at")} value={new Date(product.created_at).toLocaleString()} />
+        <Meta label={t("field.updated_at")} value={new Date(product.updated_at).toLocaleString()} />
       </CardBody>
     </Card>
   );

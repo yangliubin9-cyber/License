@@ -27,10 +27,10 @@ import type { CreateProductBody, ProductResponse } from "@/types/api";
 const createSchema = z.object({
   slug: z
     .string()
-    .min(1, "slug required")
+    .min(1, "form.error.required.slug")
     .max(128)
-    .regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters / digits / dash only"),
-  name: z.string().min(1, "name required").max(256),
+    .regex(/^[a-z0-9][a-z0-9-]*$/, "form.error.slug_pattern"),
+  name: z.string().min(1, "form.error.required.name").max(256),
   version: z.string().max(32).optional().or(z.literal("")),
   description: z.string().max(10_000).optional().or(z.literal("")),
   features_schema_json: z.string().optional().or(z.literal("")),
@@ -140,7 +140,7 @@ function ProductRow({ product }: { product: ProductResponse }) {
       <td className="whitespace-nowrap px-5 py-3 font-medium text-fg">{product.name}</td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/70">{product.version || "—"}</td>
       <td className="whitespace-nowrap px-5 py-3">
-        <Badge tone={product.status === "active" ? "success" : "neutral"}>{product.status}</Badge>
+        <Badge tone={product.status === "active" ? "success" : "neutral"}>{t(`status.${product.status}`)}</Badge>
       </td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/60">
         {new Date(product.created_at).toLocaleDateString()}
@@ -190,7 +190,7 @@ function CreateProductDialog() {
     onError: (err) => {
       if (err instanceof ApiError && err.status === 409) {
         toast.show(t("products.toast.slug_exists"), "error");
-        form.setError("slug", { message: "slug already exists" });
+        form.setError("slug", { message: "form.error.slug_exists" });
         return;
       }
       toast.show(`${(err as Error).message}`, "error");
@@ -210,7 +210,7 @@ function CreateProductDialog() {
       features = parseJsonObject(parsed.data.features_schema_json);
       limits = parseJsonObject(parsed.data.default_limits_json);
     } catch (err) {
-      toast.show(`Invalid JSON: ${(err as Error).message}`, "error");
+      toast.show(t("common.invalid_json", { msg: (err as Error).message }), "error");
       return;
     }
     const body: CreateProductBody = { slug: parsed.data.slug, name: parsed.data.name };
@@ -226,34 +226,34 @@ function CreateProductDialog() {
       <DialogTrigger asChild>
         <Button>{t("products.dialog.new")}</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="w-[min(40rem,calc(100vw-2rem))]">
         <DialogTitle>{t("products.dialog.new")}</DialogTitle>
         <DialogDescription>
-          Slug is the immutable identifier referenced by issued licenses.
+          {t("dialog.desc.products")}
         </DialogDescription>
         <form onSubmit={onSubmit} className="mt-4 space-y-4">
-          <Field label="Slug" error={form.formState.errors.slug?.message}>
+          <Field label={t("field.slug")} error={form.formState.errors.slug?.message}>
             <Input placeholder="naviam" autoFocus {...form.register("slug")} />
           </Field>
-          <Field label="Name" error={form.formState.errors.name?.message}>
+          <Field label={t("field.name")} error={form.formState.errors.name?.message}>
             <Input placeholder="Naviam Studio" {...form.register("name")} />
           </Field>
-          <Field label="Version">
+          <Field label={t("field.version")}>
             <Input placeholder="1.0.0" {...form.register("version")} />
           </Field>
-          <Field label="Description">
+          <Field label={t("field.description")}>
             <Input placeholder="Short description" {...form.register("description")} />
           </Field>
-          <Field label="Features schema (JSON, optional)">
+          <Field label={t("field.features_schema")}>
             <textarea
-              className="min-h-[5rem] rounded-lg border border-border bg-bg p-2 font-mono text-xs"
+              className="min-h-[5rem] w-full rounded-lg border border-border bg-bg p-2 font-mono text-xs"
               placeholder='{"hd_video": "bool", "max_users": "int"}'
               {...form.register("features_schema_json")}
             />
           </Field>
-          <Field label="Default limits (JSON, optional)">
+          <Field label={t("field.default_limits")}>
             <textarea
-              className="min-h-[5rem] rounded-lg border border-border bg-bg p-2 font-mono text-xs"
+              className="min-h-[5rem] w-full rounded-lg border border-border bg-bg p-2 font-mono text-xs"
               placeholder='{"max_users": 100}'
               {...form.register("default_limits_json")}
             />
@@ -261,11 +261,11 @@ function CreateProductDialog() {
           <div className="flex justify-end gap-2 pt-2">
             <DialogClose asChild>
               <Button type="button" variant="secondary">
-                Cancel
+                {t("common.cancel")}
               </Button>
             </DialogClose>
             <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Creating…" : "Create"}
+              {mutation.isPending ? t("common.creating") : t("action.create")}
             </Button>
           </div>
         </form>
@@ -283,11 +283,13 @@ function Field({
   error?: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
+  const localizedError = error ? t(error) : undefined;
   return (
     <div className="space-y-1.5">
       <Label>{label}</Label>
       {children}
-      {error && <div className="text-xs text-red-600">{error}</div>}
+      {localizedError && <div className="text-xs text-red-600">{localizedError}</div>}
     </div>
   );
 }

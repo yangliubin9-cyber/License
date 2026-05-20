@@ -21,13 +21,13 @@ import type {
 } from "@/types/api";
 
 const issueSchema = z.object({
-  customer_id: z.string().min(1, "customer_id required"),
-  product_id: z.string().min(1, "product_id required"),
+  customer_id: z.string().min(1, "form.error.required.customer_id"),
+  product_id: z.string().min(1, "form.error.required.product_id"),
   mode: z.enum(["offline", "hybrid", "online"]),
   scope: z.enum(["customer_x_product", "customer_bundle", "instance"]),
   algorithm: z.enum(["ed25519", "rsa2048", "rsa4096", "sm2"]),
   binding: z.enum(["none", "soft", "hard"]),
-  expires_at: z.string().min(1, "expires_at required"),
+  expires_at: z.string().min(1, "form.error.required.expires_at"),
   bound_fingerprint: z.string().optional(),
   features_json: z.string().optional(),
   limits_json: z.string().optional(),
@@ -35,27 +35,7 @@ const issueSchema = z.object({
 
 type IssueFormValues = z.infer<typeof issueSchema>;
 
-const MODE_ITEMS = [
-  { value: "offline", label: "offline — fully detached" },
-  { value: "hybrid", label: "hybrid — offline + heartbeat" },
-  { value: "online", label: "online — server-check each start" },
-];
-const SCOPE_ITEMS = [
-  { value: "customer_x_product", label: "customer × product (one license per combo)" },
-  { value: "customer_bundle", label: "customer bundle (one license, many products)" },
-  { value: "instance", label: "instance (one license per deployment)" },
-];
-const ALGO_ITEMS = [
-  { value: "ed25519", label: "ed25519 (default)" },
-  { value: "rsa2048", label: "rsa2048" },
-  { value: "rsa4096", label: "rsa4096" },
-  { value: "sm2", label: "sm2 (国密)" },
-];
-const BINDING_ITEMS = [
-  { value: "none", label: "none — no fingerprint binding" },
-  { value: "soft", label: "soft — heartbeat-tracked" },
-  { value: "hard", label: "hard — issuer-bound fingerprint" },
-];
+// Option lists are built inside the component so labels can be localized.
 
 function toIsoFromDateInput(value: string): string {
   // <input type="date"> gives YYYY-MM-DD; treat as end-of-day UTC for safer expiry semantics.
@@ -98,18 +78,41 @@ export default function LicensesIssuePage() {
   const mutation = useMutation({
     mutationFn: (body: IssueLicenseBody) => issueLicense(body),
     onSuccess: (issued) => {
-      toast.show(`Issued ${issued.license_id.slice(0, 8)}…`, "success");
+      toast.show(t("toast.license_issued", { id: issued.license_id.slice(0, 8) }), "success");
       navigate(`/licenses/${issued.license_id}`);
     },
-    onError: (err) => toast.show(`Issue failed: ${(err as Error).message}`, "error"),
+    onError: (err) => toast.show(t("toast.license_issue_failed", { msg: (err as Error).message }), "error"),
   });
+
+  const MODE_ITEMS = [
+    { value: "offline", label: t("issue.mode.offline") },
+    { value: "hybrid", label: t("issue.mode.hybrid") },
+    { value: "online", label: t("issue.mode.online") },
+  ];
+  const SCOPE_ITEMS = [
+    { value: "customer_x_product", label: t("issue.scope.customer_x_product") },
+    { value: "customer_bundle", label: t("issue.scope.customer_bundle") },
+    { value: "instance", label: t("issue.scope.instance") },
+  ];
+  const ALGO_ITEMS = [
+    { value: "ed25519", label: t("issue.algo.ed25519_default") },
+    { value: "rsa2048", label: "rsa2048" },
+    { value: "rsa4096", label: "rsa4096" },
+    { value: "sm2", label: t("issue.algo.sm2") },
+  ];
+  const BINDING_ITEMS = [
+    { value: "none", label: t("issue.binding.none") },
+    { value: "soft", label: t("issue.binding.soft") },
+    { value: "hard", label: t("issue.binding.hard") },
+  ];
 
   const binding = form.watch("binding") as BindingMode;
 
   const onSubmit = form.handleSubmit((data) => {
     const parsed = issueSchema.safeParse(data);
     if (!parsed.success) {
-      toast.show(parsed.error.issues[0]?.message ?? "Invalid form", "error");
+      const msg = parsed.error.issues[0]?.message ?? "form.error.required";
+      toast.show(t(msg), "error");
       return;
     }
     let features: Record<string, unknown> | undefined;
@@ -118,12 +121,12 @@ export default function LicensesIssuePage() {
       features = parseJsonField(parsed.data.features_json);
       limits = parseJsonField(parsed.data.limits_json);
     } catch (err) {
-      toast.show(`Invalid JSON: ${(err as Error).message}`, "error");
+      toast.show(t("common.invalid_json", { msg: (err as Error).message }), "error");
       return;
     }
     if (parsed.data.binding === "hard" && !parsed.data.bound_fingerprint) {
       form.setError("bound_fingerprint", {
-        message: "bound_fingerprint is required for binding=hard",
+        message: "form.error.bound_fingerprint_required",
       });
       return;
     }
@@ -161,50 +164,50 @@ export default function LicensesIssuePage() {
         <CardBody>
           <form onSubmit={onSubmit} className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Customer ID" error={form.formState.errors.customer_id?.message}>
-                <Input placeholder="customer-slug or id" {...form.register("customer_id")} />
+              <Field label={t("field.customer_id")} error={form.formState.errors.customer_id?.message}>
+                <Input placeholder={t("placeholder.customer_slug_or_id")} {...form.register("customer_id")} />
               </Field>
-              <Field label="Product ID" error={form.formState.errors.product_id?.message}>
-                <Input placeholder="product-slug" {...form.register("product_id")} />
+              <Field label={t("field.product_id")} error={form.formState.errors.product_id?.message}>
+                <Input placeholder={t("placeholder.product_slug")} {...form.register("product_id")} />
               </Field>
-              <Field label="Verification mode">
+              <Field label={t("field.verification_mode")}>
                 <Select
                   value={form.watch("mode")}
                   onValueChange={(v) => form.setValue("mode", v as VerificationMode)}
                   items={MODE_ITEMS}
                 />
               </Field>
-              <Field label="Scope">
+              <Field label={t("field.scope")}>
                 <Select
                   value={form.watch("scope")}
                   onValueChange={(v) => form.setValue("scope", v as LicenseScope)}
                   items={SCOPE_ITEMS}
                 />
               </Field>
-              <Field label="Signing algorithm">
+              <Field label={t("field.signing_algorithm")}>
                 <Select
                   value={form.watch("algorithm")}
                   onValueChange={(v) => form.setValue("algorithm", v as SigningAlgorithm)}
                   items={ALGO_ITEMS}
                 />
               </Field>
-              <Field label="Binding mode">
+              <Field label={t("field.binding_mode")}>
                 <Select
                   value={form.watch("binding")}
                   onValueChange={(v) => form.setValue("binding", v as BindingMode)}
                   items={BINDING_ITEMS}
                 />
               </Field>
-              <Field label="Expires (UTC)" error={form.formState.errors.expires_at?.message}>
+              <Field label={t("field.expires_utc")} error={form.formState.errors.expires_at?.message}>
                 <Input type="date" {...form.register("expires_at")} />
               </Field>
               {binding === "hard" && (
                 <Field
-                  label="Bound fingerprint"
+                  label={t("field.bound_fingerprint")}
                   error={form.formState.errors.bound_fingerprint?.message}
                 >
                   <Input
-                    placeholder="sha256 of customer deployment fingerprint"
+                    placeholder={t("placeholder.bound_fp_hint")}
                     {...form.register("bound_fingerprint")}
                   />
                 </Field>
@@ -212,16 +215,16 @@ export default function LicensesIssuePage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Features (JSON, optional)">
+              <Field label={t("field.features")}>
                 <textarea
-                  className="min-h-[6rem] rounded-lg border border-border bg-bg p-2 font-mono text-xs"
+                  className="min-h-[6rem] w-full rounded-lg border border-border bg-bg p-2 font-mono text-xs"
                   placeholder='{"hd": true, "advanced_reports": true}'
                   {...form.register("features_json")}
                 />
               </Field>
-              <Field label="Limits (JSON, optional)">
+              <Field label={t("field.limits")}>
                 <textarea
-                  className="min-h-[6rem] rounded-lg border border-border bg-bg p-2 font-mono text-xs"
+                  className="min-h-[6rem] w-full rounded-lg border border-border bg-bg p-2 font-mono text-xs"
                   placeholder='{"max_users": 50}'
                   {...form.register("limits_json")}
                 />
@@ -254,11 +257,13 @@ function Field({
   error?: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
+  const localizedError = error ? t(error) : undefined;
   return (
     <div className="space-y-1.5">
       <Label>{label}</Label>
       {children}
-      {error && <div className="text-xs text-red-600">{error}</div>}
+      {localizedError && <div className="text-xs text-red-600">{localizedError}</div>}
     </div>
   );
 }

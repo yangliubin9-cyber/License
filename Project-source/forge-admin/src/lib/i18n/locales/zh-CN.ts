@@ -345,4 +345,308 @@ export const zhCN: Record<string, string> = {
   "delete.confirm_text_mismatch": "确认文本不匹配。",
   "delete.toast.deleted": "已删除",
   "delete.toast.failed": "删除失败",
+
+  // ─── 通用动词 / 状态 / 错误
+  "common.creating": "创建中…",
+  "common.close": "关闭",
+  "common.downloaded": "已下载",
+  "common.download_failed": "下载失败：{msg}",
+  "common.copied": "已复制",
+  "common.copy_failed": "复制失败",
+  "common.invalid_json": "JSON 格式错误：{msg}",
+  "common.empty_object": "（空）",
+  "common.computing": "计算中…",
+  "common.dash": "—",
+
+  // ─── 通用资源状态（列表/详情 Badge 共用）
+  "status.active": "活跃",
+  "status.archived": "已归档",
+  "status.inactive": "已停用",
+  "status.revoked": "已吊销",
+  "status.rotated": "已轮换",
+  "status.expired": "已过期",
+  "status.anomaly": "异常",
+  "status.normal": "正常",
+  "status.suspended": "已暂停",
+  "role.super": "超级管理员",
+  "role.admin": "管理员",
+
+  // ─── 表单字段
+  "field.slug": "标识",
+  "field.name": "名称",
+  "field.email": "邮箱",
+  "field.contact_email": "联系邮箱",
+  "field.contact_name": "联系人",
+  "field.region": "区域",
+  "field.notes": "备注",
+  "field.version": "版本",
+  "field.description": "描述",
+  "field.features_schema": "特性 Schema（JSON，可选）",
+  "field.default_limits": "默认限额（JSON，可选）",
+  "field.features_schema_short": "特性 Schema",
+  "field.default_limits_short": "默认限额",
+  "field.features": "特性（JSON，可选）",
+  "field.limits": "限额（JSON，可选）",
+  "field.features_short": "特性",
+  "field.limits_short": "限额",
+  "field.username": "用户名",
+  "field.password": "密码",
+  "field.initial_password": "初始密码（≥{n} 位）",
+  "field.new_password": "新密码（≥{n} 位）",
+  "field.customer_id": "客户编号",
+  "field.product_id": "产品编号",
+  "field.project_label": "项目标签",
+  "field.expires_in_days": "有效期（天）",
+  "field.expires_utc": "过期时间（UTC）",
+  "field.new_expiry_utc": "新过期时间（UTC）",
+  "field.verification_mode": "验证模式",
+  "field.scope": "授权范围",
+  "field.signing_algorithm": "签名算法",
+  "field.binding_mode": "绑定模式",
+  "field.bound_fingerprint": "绑定指纹",
+  "field.reason_audit": "原因（仅审计）",
+  "field.signing_key": "签名密钥",
+  "field.mode": "模式",
+  "field.binding": "绑定",
+  "field.issued_at": "签发时间",
+  "field.expires_at": "过期时间",
+  "field.created_at": "创建时间",
+  "field.updated_at": "更新时间",
+  "field.plaintext_one_time": "密钥明文（仅显示一次）",
+  "field.key_id": "密钥编号",
+  "field.public_key_b64": "公钥（Base64）",
+  "field.sha256_fingerprint": "SHA-256 指纹",
+  "field.payload": "载荷",
+  "field.request_id": "请求编号",
+  "field.client_ip": "客户端 IP",
+  "field.user_agent": "用户代理",
+  "field.product_id_short": "产品编号",
+
+  // ─── 字段占位 / 提示
+  "placeholder.no_expiry_hint":
+    "留空将签发永不过期的密钥。最佳实践：设置 TTL（90–365 天），在到期前轮换。",
+  "placeholder.no_expiry": "留空 = 永不过期",
+  "placeholder.never": "永不",
+  "placeholder.fingerprint_unavailable": "（指纹不可用）",
+  "placeholder.bound_fp_hint": "客户部署指纹的 SHA-256",
+  "placeholder.customer_slug_or_id": "客户标识或编号",
+  "placeholder.product_slug": "产品标识",
+  "placeholder.revoke_reason": "如：已泄露、计划下线",
+  "placeholder.revoke_reason_license": "如：客户主动申请",
+  "placeholder.bulk_revoke_reason": "如：合同终止、安全事件",
+
+  // ─── 弹窗描述
+  "dialog.desc.customers":
+    "标识为不可变的唯一编码，许可证与接口密钥均会引用。",
+  "dialog.desc.products":
+    "标识为不可变的唯一编码，签发的许可证均会引用。",
+  "dialog.desc.api_keys":
+    "由验签端 SDK 使用，用于向授权中心认证身份。",
+  "dialog.desc.signing_keys":
+    "用于签发许可证的非对称签名密钥。",
+  "dialog.desc.admin_users":
+    "新管理员将以您设置的密码立即登录。请通过线下安全途径传达，并提示首次登录后修改密码。",
+  "dialog.desc.reset_password":
+    "为该管理员设置新密码。其当前已登录的会话将被踢出，需使用新密码重新登录。",
+  "dialog.desc.revoke_license":
+    "该许可证将加入 CRL。验签端按计划刷新 CRL，已部署的实例在此之前可能仍能验证通过。",
+  "dialog.desc.renew_license":
+    "为同一客户 / 产品签发新的许可证，并延长有效期。可选择原子地吊销原许可证。",
+  "dialog.desc.bulk_revoke":
+    "已吊销的许可证将无法继续上报心跳。客户侧在 hybrid / online 模式下会在下一次重新校验时开始失败。此次操作以单条批量事件计入审计日志。",
+  "dialog.desc.public_key":
+    "将此 Base64 公钥分发给需要绑定特定签名密钥的验签端 SDK。",
+  "dialog.desc.revoke_signing_key":
+    "吊销签名密钥后将无法继续使用此密钥进行验签。",
+
+  // ─── 弹窗标题
+  "dialog.title.revoke_license": "吊销许可证",
+  "dialog.title.renew_license": "续期许可证",
+  "dialog.title.audit_event": "审计事件 #{id}",
+
+  // ─── 通用操作
+  "action.create": "创建",
+  "action.reactivate": "重新激活",
+  "action.reactivating": "重新激活中…",
+  "action.renew": "续期",
+  "action.renewing": "续期中…",
+  "action.downloading": "下载中…",
+  "action.revoke": "吊销",
+  "action.revoking": "吊销中…",
+  "action.confirm_revoke": "确认吊销",
+  "action.copy": "复制",
+  "action.download": "下载",
+  "action.close": "关闭",
+
+  // ─── 各模块 toast
+  "toast.admin_created": "已创建管理员",
+  "toast.admin_create_failed": "创建失败：{msg}",
+  "toast.admin_password_reset": "已重置 {name} 的密码",
+  "toast.admin_reset_failed": "重置失败：{msg}",
+  "toast.license_issued": "已签发 {id}…",
+  "toast.license_issue_failed": "签发失败：{msg}",
+  "toast.license_revoked": "已吊销",
+  "toast.license_revoke_failed": "吊销失败：{msg}",
+  "toast.license_reactivated": "已重新激活",
+  "toast.license_unrevoke_failed": "撤销吊销失败：{msg}",
+  "toast.license_renewed": "已续期 → {id}…",
+  "toast.license_renew_failed": "续期失败：{msg}",
+  "toast.license_downloaded": "已下载",
+  "toast.license_download_failed": "下载失败：{msg}",
+  "toast.bulk_revoke_result":
+    "已吊销 {revoked} 条 · 未找到 {not_found} 条 · 已是吊销态 {already} 条",
+  "toast.bulk_revoke_failed": "批量吊销失败：{msg}",
+
+  // ─── 管理员页补全
+  "admin_users.deactivated_msg": "{name} 已停用",
+  "admin_users.reactivated_msg": "{name} 已重新启用",
+  "admin_users.grant_super": "授予超级管理员权限（可管理其他管理员）",
+
+  // ─── 许可证详情
+  "license_detail.section.license": "许可证",
+  "license_detail.section.features_limits": "特性与限额",
+  "license_detail.dialog.revoke_old_checkbox": "同时吊销旧许可证",
+
+  // ─── 审计日志补全
+  "audit.empty.filtered": "当前筛选条件下没有审计事件。",
+  "audit.placeholder.any_action": "任意操作",
+  "audit.placeholder.any_target": "任意目标类型",
+
+  // ─── 心跳详情
+  "heartbeats.detail.section.verdict": "异常检测结论",
+  "heartbeats.detail.field.anomaly": "异常",
+  "heartbeats.detail.field.distinct_fps": "独立指纹数",
+  "heartbeats.detail.field.threshold": "阈值",
+  "heartbeats.detail.field.window": "时间窗",
+  "heartbeats.detail.field.reason": "原因",
+  "heartbeats.detail.yes": "是",
+  "heartbeats.detail.no": "否",
+  "heartbeats.detail.section.fingerprints": "已记录指纹",
+  "heartbeats.detail.col.fingerprint": "指纹",
+  "heartbeats.detail.col.first_seen": "首次出现",
+  "heartbeats.detail.section.recent": "最近心跳",
+  "heartbeats.detail.col.received": "接收时间",
+  "heartbeats.detail.col.reported": "上报时间",
+  "heartbeats.detail.col.api_key": "接口密钥",
+  "heartbeats.detail.col.verifier": "验签端",
+  "heartbeats.window.1h": "最近 1 小时",
+  "heartbeats.window.24h": "最近 24 小时",
+  "heartbeats.window.7d": "最近 7 天",
+  "heartbeats.window.30d": "最近 30 天",
+
+  // ─── 许可证列表 — 筛选占位
+  "licenses_list.placeholder.any_algo": "任意算法",
+  "licenses_list.placeholder.any_mode": "任意模式",
+
+  // ─── 接口密钥 — 筛选占位
+  "api_keys.placeholder.any_status": "任意状态",
+
+  // ─── 签名密钥 — 筛选占位 + 算法说明
+  "signing_keys.placeholder.any_algo": "任意算法",
+  "signing_keys.placeholder.any_status": "任意状态",
+  "signing_keys.algo.ed25519.name": "Ed25519",
+  "signing_keys.algo.ed25519.size": "32 B 公钥 / 64 B 签名",
+  "signing_keys.algo.ed25519.speed": "签 ≈ 60μs / 验 ≈ 200μs",
+  "signing_keys.algo.ed25519.note":
+    "推荐默认：曲线安全、签名快、密钥小；与 RFC 8032 一致。",
+  "signing_keys.algo.rsa2048.name": "RSA-PSS 2048",
+  "signing_keys.algo.rsa2048.size": "270 B 公钥 / 256 B 签名",
+  "signing_keys.algo.rsa2048.speed": "签 ≈ 1ms / 验 ≈ 150μs",
+  "signing_keys.algo.rsa2048.note":
+    "FIPS / 老平台兼容场景；签名比 Ed25519 大 4×。",
+  "signing_keys.algo.rsa4096.name": "RSA-PSS 4096",
+  "signing_keys.algo.rsa4096.size": "550 B 公钥 / 512 B 签名",
+  "signing_keys.algo.rsa4096.speed": "签 ≈ 7ms / 验 ≈ 300μs",
+  "signing_keys.algo.rsa4096.note":
+    "高强度合规场景；签名时长比 2048 慢 7×。",
+  "signing_keys.algo.sm2.name": "SM2（国密 GM/T 0003.2）",
+  "signing_keys.algo.sm2.size": "65 B 公钥 / 64 B 签名",
+  "signing_keys.algo.sm2.speed": "签 ≈ 1.5ms / 验 ≈ 3ms",
+  "signing_keys.algo.sm2.note":
+    "中国商密合规客户专用；依赖 gmssl 库。",
+  "signing_keys.algo.size_label": "尺寸",
+  "signing_keys.algo.perf_label": "性能",
+
+  // ─── 许可证签发 — 选项说明
+  "issue.mode.offline": "offline — 完全离线",
+  "issue.mode.hybrid": "hybrid — 离线 + 心跳",
+  "issue.mode.online": "online — 每次启动联网校验",
+  "issue.scope.customer_x_product": "客户 × 产品（每个组合一份）",
+  "issue.scope.customer_bundle": "客户打包（一份许可证，多个产品）",
+  "issue.scope.instance": "实例（每次部署一份）",
+  "issue.algo.ed25519_default": "ed25519（默认）",
+  "issue.algo.sm2": "sm2（国密）",
+  "issue.binding.none": "none — 不绑定指纹",
+  "issue.binding.soft": "soft — 心跳跟踪",
+  "issue.binding.hard": "hard — 签发端绑定指纹",
+
+  // ─── 产品详情状态
+  "product.status.active": "活跃",
+  "product.status.archived": "已归档",
+
+  // ─── 仪表盘 — 空状态
+  "dashboard.empty.no_activity": "暂无活动。",
+
+  // ─── 审计 / 仪表盘 枚举码 → 显示文案
+  // 与后端 app/core/audit/recorder.py 的 ACTION_* / actor / target_type 完全
+  // 对账：每个服务端会发的枚举值都在这里。新增枚举值时需同步 en.ts / zh-CN.ts。
+  // （`useTCode` 在缺键时退回原始 code，UI 不会出现键名，但缺字典就还会是英
+  //   文 code，应及时补全。）
+  "audit.action.auth.login.success": "登录成功",
+  "audit.action.auth.login.failure": "登录失败",
+  "audit.action.auth.logout": "退出登录",
+  "audit.action.auth.password.changed": "修改密码",
+  "audit.action.admin.user.created": "创建管理员",
+  "audit.action.admin.user.deactivated": "停用管理员",
+  "audit.action.admin.user.reactivated": "重新启用管理员",
+  "audit.action.admin.user.password_reset": "重置管理员密码",
+  "audit.action.admin.user.deleted": "删除管理员",
+  "audit.action.license.issued": "签发许可证",
+  "audit.action.license.revoked": "吊销许可证",
+  "audit.action.license.unrevoked": "撤销吊销",
+  "audit.action.license.deleted": "删除许可证",
+  "audit.action.license.auto_renewed": "自动续期许可证",
+  "audit.action.license.expiry_warning": "许可证临期告警",
+  "audit.action.customer.created": "创建客户",
+  "audit.action.customer.updated": "更新客户",
+  "audit.action.customer.archived": "归档客户",
+  "audit.action.customer.deleted": "删除客户",
+  "audit.action.product.created": "创建产品",
+  "audit.action.product.updated": "更新产品",
+  "audit.action.product.deleted": "删除产品",
+  "audit.action.key.generated": "生成签名密钥",
+  "audit.action.key.rotated": "轮换签名密钥",
+  "audit.action.key.revoked": "吊销签名密钥",
+  "audit.action.key.deleted": "删除签名密钥",
+  "audit.action.apikey.issued": "签发接口密钥",
+  "audit.action.apikey.revoked": "吊销接口密钥",
+  "audit.action.apikey.deleted": "删除接口密钥",
+  "audit.target.user": "用户",
+  "audit.target.license": "许可证",
+  "audit.target.license_bulk": "许可证（批量）",
+  "audit.target.customer": "客户",
+  "audit.target.product": "产品",
+  "audit.target.api_key": "接口密钥",
+  "audit.target.signing_key": "签名密钥",
+  "audit.actor.user": "用户",
+  "audit.actor.api_key": "接口密钥",
+  "audit.actor.system": "系统",
+
+  // ─── 表单 / zod 校验错误
+  // 作为 i18n key 存在 zod schema 的 message 里，Field 组件渲染时走 t()。
+  "form.error.required": "该字段必填。",
+  "form.error.required.slug": "标识必填。",
+  "form.error.required.name": "名称必填。",
+  "form.error.required.username": "用户名必填。",
+  "form.error.required.email": "邮箱必填。",
+  "form.error.required.customer_id": "客户编号必填。",
+  "form.error.required.product_id": "产品编号必填。",
+  "form.error.required.project_label": "项目标签必填。",
+  "form.error.required.expires_at": "过期日期必填。",
+  "form.error.invalid.email": "邮箱格式不正确。",
+  "form.error.slug_pattern": "仅允许小写字母、数字与短横线。",
+  "form.error.password_min": "密码至少需要 {n} 位。",
+  "form.error.expires_in_days_range": "必须是 1–{max} 天，留空则永不过期。",
+  "form.error.slug_exists": "标识已存在。",
+  "form.error.bound_fingerprint_required": "绑定模式为 `hard` 时必须填写绑定指纹。",
 };

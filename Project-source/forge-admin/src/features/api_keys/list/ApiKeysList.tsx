@@ -29,11 +29,7 @@ import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { useT } from "@/lib/i18n";
 import type { ApiKeyEntry, IssueApiKeyBody, IssueApiKeyResponse } from "@/types/api";
 
-const STATUS_ITEMS = [
-  { value: "", label: "Any status" },
-  { value: "active", label: "active" },
-  { value: "revoked", label: "revoked" },
-];
+// STATUS_ITEMS built inside the component so labels can be localized.
 
 // UI guard rail only — the real upper bound lives in
 // `settings.api_key_max_expires_in_days` on the server. We pick a generous
@@ -43,14 +39,15 @@ const STATUS_ITEMS = [
 const MAX_EXPIRES_IN_DAYS = 365 * 10;
 
 const issueSchema = z.object({
-  customer_id: z.string().min(1, "customer_id required").max(128),
-  project_label: z.string().min(1, "project_label required").max(128),
+  customer_id: z.string().min(1, "form.error.required.customer_id").max(128),
+  project_label: z.string().min(1, "form.error.required.project_label").max(128),
   expires_in_days: z
     .string()
     .optional()
     .refine(
       (v) => !v || (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= MAX_EXPIRES_IN_DAYS),
-      `Must be 1–${MAX_EXPIRES_IN_DAYS} days, or empty for no expiry`,
+      // i18n key — `{max}` substituted in Field renderer
+      "form.error.expires_in_days_range",
     ),
 });
 
@@ -73,6 +70,12 @@ export default function ApiKeysListPage() {
     queryFn: () => listApiKeys(query),
     placeholderData: (prev) => prev,
   });
+
+  const STATUS_ITEMS = [
+    { value: "", label: t("api_keys.placeholder.any_status") },
+    { value: "active", label: t("status.active") },
+    { value: "revoked", label: t("status.revoked") },
+  ];
 
   return (
     <div className="space-y-6">
@@ -171,14 +174,15 @@ function ExpiryCell({
   expiresAt: string | null;
   status: ApiKeyEntry["status"];
 }) {
+  const t = useT();
   if (expiresAt === null) {
-    return <span className="text-fg/40">Never</span>;
+    return <span className="text-fg/40">{t("placeholder.never")}</span>;
   }
   const ms = new Date(expiresAt).getTime() - Date.now();
   if (ms <= 0) {
     return (
       <span className="font-medium text-red-600 dark:text-red-400">
-        Expired
+        {t("status.expired")}
       </span>
     );
   }
@@ -214,7 +218,7 @@ function ApiKeyRow({ entry }: { entry: ApiKeyEntry }) {
       <td className="whitespace-nowrap px-5 py-3 text-fg/80">{entry.customer_id}</td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/80">{entry.project_label}</td>
       <td className="whitespace-nowrap px-5 py-3">
-        <Badge tone={entry.status === "active" ? "success" : "danger"}>{entry.status}</Badge>
+        <Badge tone={entry.status === "active" ? "success" : "danger"}>{t(`status.${entry.status}`)}</Badge>
       </td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/80">
         <ExpiryCell expiresAt={entry.expires_at} status={entry.status} />
@@ -334,12 +338,12 @@ function IssueApiKeyDialog() {
               {t("api_keys.dialog.copy_warning")}
             </DialogDescription>
             <div className="mt-4 space-y-2">
-              <Label>Plaintext key (one-time)</Label>
+              <Label>{t("field.plaintext_one_time")}</Label>
               <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 font-mono text-xs break-all text-amber-700 dark:text-amber-300">
                 {revealed.plaintext}
               </div>
               <div className="text-xs text-fg/60">
-                Key ID: <span className="font-mono">{revealed.key_id}</span>
+                {t("field.key_id")}: <span className="font-mono">{revealed.key_id}</span>
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -364,43 +368,44 @@ function IssueApiKeyDialog() {
           <>
             <DialogTitle>{t("api_keys.dialog.issue")}</DialogTitle>
             <DialogDescription>
-              Used by verifier SDKs to authenticate against the License Authority.
+              {t("dialog.desc.api_keys")}
             </DialogDescription>
             <form onSubmit={onSubmit} className="mt-4 space-y-4">
               <div className="space-y-1.5">
-                <Label>Customer ID</Label>
+                <Label>{t("field.customer_id")}</Label>
                 <Input placeholder="customer-slug" autoFocus {...form.register("customer_id")} />
                 {form.formState.errors.customer_id && (
                   <div className="text-xs text-red-600">
-                    {form.formState.errors.customer_id.message}
+                    {t(form.formState.errors.customer_id.message ?? "")}
                   </div>
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label>Project label</Label>
+                <Label>{t("field.project_label")}</Label>
                 <Input placeholder="naviam-prod" {...form.register("project_label")} />
                 {form.formState.errors.project_label && (
                   <div className="text-xs text-red-600">
-                    {form.formState.errors.project_label.message}
+                    {t(form.formState.errors.project_label.message ?? "")}
                   </div>
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label>Expires in (days)</Label>
+                <Label>{t("field.expires_in_days")}</Label>
                 <Input
                   type="number"
                   min={1}
                   max={MAX_EXPIRES_IN_DAYS}
-                  placeholder="empty = never expires"
+                  placeholder={t("placeholder.no_expiry")}
                   {...form.register("expires_in_days")}
                 />
                 <div className="text-xs text-fg/50">
-                  Leave empty to issue a non-expiring key. Best practice: set a TTL (90–365 days)
-                  and rotate before it lapses.
+                  {t("placeholder.no_expiry_hint")}
                 </div>
                 {form.formState.errors.expires_in_days && (
                   <div className="text-xs text-red-600">
-                    {form.formState.errors.expires_in_days.message}
+                    {t(form.formState.errors.expires_in_days.message ?? "", {
+                      max: MAX_EXPIRES_IN_DAYS,
+                    })}
                   </div>
                 )}
               </div>

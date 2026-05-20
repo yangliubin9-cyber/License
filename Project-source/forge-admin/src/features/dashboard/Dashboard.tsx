@@ -8,7 +8,7 @@ import { listCustomers } from "@/lib/api/customers";
 import { getHeartbeatSummary } from "@/lib/api/heartbeats";
 import { listLicenses } from "@/lib/api/licenses";
 import { useSession } from "@/hooks/useSession";
-import { useT } from "@/lib/i18n";
+import { useT, useTCode } from "@/lib/i18n";
 
 /**
  * 跨资源概览页，并发拉 4 个端点；任一失败不影响其它块渲染。
@@ -16,6 +16,7 @@ import { useT } from "@/lib/i18n";
 export default function DashboardPage() {
   const session = useSession();
   const t = useT();
+  const tCode = useTCode();
   const customers = useQuery({
     queryKey: ["dashboard", "customers"],
     queryFn: () => listCustomers({ limit: 1, status: "active" }),
@@ -120,7 +121,7 @@ export default function DashboardPage() {
                       </div>
                       <div className="flex items-center gap-2 whitespace-nowrap text-xs text-fg/70">
                         <Badge tone={expired ? "warning" : "success"}>
-                          {expired ? "expired" : "active"}
+                          {expired ? t("status.expired") : t("status.active")}
                         </Badge>
                         <span>{new Date(lic.expires_at).toLocaleDateString()}</span>
                       </div>
@@ -142,7 +143,7 @@ export default function DashboardPage() {
             ) : audit.isError ? (
               <Empty tone="error">{t("common.failed")}: {(audit.error as Error).message}</Empty>
             ) : recentEvents.length === 0 ? (
-              <Empty>{t("dashboard.empty.no_licenses")}</Empty>
+              <Empty>{t("dashboard.empty.no_activity")}</Empty>
             ) : (
               <ul className="divide-y divide-border">
                 {recentEvents.map((event) => {
@@ -160,13 +161,13 @@ export default function DashboardPage() {
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <Badge tone={tone}>{event.action}</Badge>
+                          <Badge tone={tone}>{tCode("audit.action", event.action)}</Badge>
                           <span className="truncate font-mono text-xs text-fg/60">
-                            {event.target_type}:{event.target_id.slice(0, 12)}
+                            {tCode("audit.target", event.target_type)}:{event.target_id.slice(0, 12)}
                           </span>
                         </div>
                         <div className="mt-0.5 truncate text-xs text-fg/50">
-                          {event.actor_type}:{event.actor_id}
+                          {tCode("audit.actor", event.actor_type)}:{event.actor_id}
                           {event.client_ip ? ` · ${event.client_ip}` : ""}
                         </div>
                       </div>

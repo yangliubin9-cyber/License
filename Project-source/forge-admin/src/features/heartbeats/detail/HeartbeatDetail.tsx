@@ -53,26 +53,26 @@ export default function HeartbeatDetailPage() {
         <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-tight">
           <span className="font-mono text-base">{data.license_id}</span>
           <Badge tone={data.verdict.anomaly ? "danger" : "success"}>
-            {data.verdict.anomaly ? "anomaly" : "normal"}
+            {data.verdict.anomaly ? t("status.anomaly") : t("status.normal")}
           </Badge>
         </h1>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Detector verdict</CardTitle>
+          <CardTitle>{t("heartbeats.detail.section.verdict")}</CardTitle>
         </CardHeader>
         <CardBody className="grid gap-3 text-sm sm:grid-cols-4">
-          <Meta label="Anomaly" value={data.verdict.anomaly ? "yes" : "no"} />
-          <Meta label="Distinct FPs" value={String(data.verdict.distinct_fingerprint_count)} />
-          <Meta label="Threshold" value={String(data.verdict.threshold)} />
+          <Meta label={t("heartbeats.detail.field.anomaly")} value={data.verdict.anomaly ? t("heartbeats.detail.yes") : t("heartbeats.detail.no")} />
+          <Meta label={t("heartbeats.detail.field.distinct_fps")} value={String(data.verdict.distinct_fingerprint_count)} />
+          <Meta label={t("heartbeats.detail.field.threshold")} value={String(data.verdict.threshold)} />
           <Meta
-            label="Window"
+            label={t("heartbeats.detail.field.window")}
             value={`${Math.round(data.verdict.window_seconds / 3600)}h`}
           />
           {data.verdict.reason && (
             <div className="sm:col-span-4">
-              <div className="text-xs uppercase tracking-wider text-fg/50">Reason</div>
+              <div className="text-xs uppercase tracking-wider text-fg/50">{t("heartbeats.detail.field.reason")}</div>
               <div className="mt-1 text-amber-700 dark:text-amber-300">{data.verdict.reason}</div>
             </div>
           )}
@@ -81,15 +81,15 @@ export default function HeartbeatDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Fingerprints seen</CardTitle>
+          <CardTitle>{t("heartbeats.detail.section.fingerprints")}</CardTitle>
         </CardHeader>
         <CardBody className="p-0">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-border text-sm">
               <thead className="text-left text-xs uppercase tracking-wider text-fg/60">
                 <tr>
-                  <Th>Fingerprint</Th>
-                  <Th>First seen</Th>
+                  <Th>{t("heartbeats.detail.col.fingerprint")}</Th>
+                  <Th>{t("heartbeats.detail.col.first_seen")}</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -109,18 +109,18 @@ export default function HeartbeatDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Recent heartbeats</CardTitle>
+          <CardTitle>{t("heartbeats.detail.section.recent")}</CardTitle>
         </CardHeader>
         <CardBody className="p-0">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-border text-sm">
               <thead className="text-left text-xs uppercase tracking-wider text-fg/60">
                 <tr>
-                  <Th>Received</Th>
-                  <Th>Reported</Th>
-                  <Th>Fingerprint</Th>
-                  <Th>API key</Th>
-                  <Th>Verifier</Th>
+                  <Th>{t("heartbeats.detail.col.received")}</Th>
+                  <Th>{t("heartbeats.detail.col.reported")}</Th>
+                  <Th>{t("heartbeats.detail.col.fingerprint")}</Th>
+                  <Th>{t("heartbeats.detail.col.api_key")}</Th>
+                  <Th>{t("heartbeats.detail.col.verifier")}</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -136,10 +136,10 @@ export default function HeartbeatDetailPage() {
                       {hb.fingerprint.slice(0, 12)}…
                     </td>
                     <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-fg/60">
-                      {hb.api_key_id ?? "—"}
+                      {hb.api_key_id ?? t("common.dash")}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3 text-fg/70">
-                      {hb.verifier_version || "—"}
+                      {hb.verifier_version || t("common.dash")}
                     </td>
                   </tr>
                 ))}

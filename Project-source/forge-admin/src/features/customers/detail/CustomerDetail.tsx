@@ -78,7 +78,7 @@ export default function CustomerDetailPage() {
           <h1 className="mt-1 flex items-center gap-3 text-2xl font-semibold tracking-tight">
             {customer.name}
             <Badge tone={customer.status === "active" ? "success" : "neutral"}>
-              {customer.status}
+              {t(`status.${customer.status}`)}
             </Badge>
           </h1>
           <div className="mt-1 font-mono text-xs text-fg/60">{customer.slug}</div>
@@ -141,19 +141,19 @@ function EditCard({
         <CardTitle>{t("detail.section.profile")}</CardTitle>
       </CardHeader>
       <CardBody className="space-y-4">
-        <FieldRow label="Name">
+        <FieldRow label={t("field.name")}>
           <Input value={form.name ?? ""} onChange={handle("name")} />
         </FieldRow>
-        <FieldRow label="Contact email">
+        <FieldRow label={t("field.contact_email")}>
           <Input value={form.contact_email ?? ""} onChange={handle("contact_email")} />
         </FieldRow>
-        <FieldRow label="Contact name">
+        <FieldRow label={t("field.contact_name")}>
           <Input value={form.contact_name ?? ""} onChange={handle("contact_name")} />
         </FieldRow>
-        <FieldRow label="Region">
+        <FieldRow label={t("field.region")}>
           <Input value={form.region ?? ""} onChange={handle("region")} />
         </FieldRow>
-        <FieldRow label="Notes">
+        <FieldRow label={t("field.notes")}>
           <Input value={form.notes ?? ""} onChange={handle("notes")} />
         </FieldRow>
         <div className="flex justify-end">
@@ -174,10 +174,10 @@ function MetadataCard({ customer }: { customer: CustomerResponse }) {
         <CardTitle>{t("detail.section.metadata")}</CardTitle>
       </CardHeader>
       <CardBody className="grid gap-3 text-sm sm:grid-cols-2">
-        <Meta label="Customer ID" value={customer.id} mono />
-        <Meta label="Slug" value={customer.slug} mono />
-        <Meta label="Created at" value={new Date(customer.created_at).toLocaleString()} />
-        <Meta label="Updated at" value={new Date(customer.updated_at).toLocaleString()} />
+        <Meta label={t("field.customer_id")} value={customer.id} mono />
+        <Meta label={t("field.slug")} value={customer.slug} mono />
+        <Meta label={t("field.created_at")} value={new Date(customer.created_at).toLocaleString()} />
+        <Meta label={t("field.updated_at")} value={new Date(customer.updated_at).toLocaleString()} />
       </CardBody>
     </Card>
   );

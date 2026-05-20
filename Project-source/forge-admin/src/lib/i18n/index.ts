@@ -84,6 +84,40 @@ export function useT(): I18nContextValue["t"] {
   return useI18n().t;
 }
 
+/**
+ * Translate an enum / code value where the human label is stored under
+ * `${prefix}.${code}` (e.g. `audit.action.license.issued`). If no translation
+ * is registered, returns the raw code unchanged — never the noisy key string.
+ * Used for backend-driven enums (audit actions, target/actor types) where new
+ * codes may appear before the dictionary catches up.
+ *
+ * In dev mode, missing codes log once to console so the gap is visible — keep
+ * `locales/en.ts` and `zh-CN.ts` in sync with backend constants when this fires.
+ */
+const _missingCodeWarned = new Set<string>();
+
+export function useTCode(): (prefix: string, code: string) => string {
+  const t = useT();
+  return React.useCallback(
+    (prefix, code) => {
+      const key = `${prefix}.${code}`;
+      const value = t(key);
+      if (value === key) {
+        if (import.meta.env.DEV && !_missingCodeWarned.has(key)) {
+          _missingCodeWarned.add(key);
+          // eslint-disable-next-line no-console
+          console.warn(
+            `[i18n] missing translation for "${key}" — add it to locales/en.ts and zh-CN.ts`,
+          );
+        }
+        return code;
+      }
+      return value;
+    },
+    [t],
+  );
+}
+
 export const LOCALES: { value: Locale; label: string }[] = [
   { value: "zh-CN", label: "中文" },
   { value: "en", label: "English" },

@@ -31,56 +31,9 @@ import type {
   SigningKeyResponse,
 } from "@/types/api";
 
-const ALGO_FILTER_ITEMS = [
-  { value: "", label: "Any algorithm" },
-  { value: "ed25519", label: "ed25519" },
-  { value: "rsa2048", label: "rsa2048" },
-  { value: "rsa4096", label: "rsa4096" },
-  { value: "sm2", label: "sm2" },
-];
-const STATUS_FILTER_ITEMS = [
-  { value: "", label: "Any status" },
-  { value: "active", label: "active" },
-  { value: "rotated", label: "rotated" },
-  { value: "revoked", label: "revoked" },
-];
-const ALGO_GEN_ITEMS = [
-  { value: "ed25519", label: "ed25519 (default)" },
-  { value: "rsa2048", label: "rsa2048" },
-  { value: "rsa4096", label: "rsa4096" },
-  { value: "sm2", label: "sm2 (国密)" },
-];
-
-// 算法说明 —— 展示在 Generate 对话框 + View 详情里
-const ALGO_INFO: Record<
-  SigningAlgorithm,
-  { name: string; size: string; speed: string; note: string }
-> = {
-  ed25519: {
-    name: "Ed25519",
-    size: "32 B 公钥 / 64 B 签名",
-    speed: "签 ≈ 60μs / 验 ≈ 200μs",
-    note: "推荐默认：曲线安全、签名快、密钥小；与 RFC 8032 一致。",
-  },
-  rsa2048: {
-    name: "RSA-PSS 2048",
-    size: "270 B 公钥 / 256 B 签名",
-    speed: "签 ≈ 1ms / 验 ≈ 150μs",
-    note: "FIPS / 老平台兼容场景；签名比 Ed25519 大 4×。",
-  },
-  rsa4096: {
-    name: "RSA-PSS 4096",
-    size: "550 B 公钥 / 512 B 签名",
-    speed: "签 ≈ 7ms / 验 ≈ 300μs",
-    note: "高强度合规场景；签名时长比 2048 慢 7×。",
-  },
-  sm2: {
-    name: "SM2 (国密 GM/T 0003.2)",
-    size: "65 B 公钥 / 64 B 签名",
-    speed: "签 ≈ 1.5ms / 验 ≈ 3ms",
-    note: "中国商密合规客户专用；依赖 gmssl 库。",
-  },
-};
+// Option lists + ALGO_INFO are built per-render so labels can come from i18n.
+const ALGO_KEYS = ["ed25519", "rsa2048", "rsa4096", "sm2"] as const;
+type AlgoKey = (typeof ALGO_KEYS)[number];
 
 const keysQueryKey = ["signing-keys", "list"] as const;
 
@@ -98,6 +51,20 @@ export default function SigningKeysListPage() {
       }),
     placeholderData: (prev) => prev,
   });
+
+  const ALGO_FILTER_ITEMS = [
+    { value: "", label: t("signing_keys.placeholder.any_algo") },
+    { value: "ed25519", label: "ed25519" },
+    { value: "rsa2048", label: "rsa2048" },
+    { value: "rsa4096", label: "rsa4096" },
+    { value: "sm2", label: "sm2" },
+  ];
+  const STATUS_FILTER_ITEMS = [
+    { value: "", label: t("signing_keys.placeholder.any_status") },
+    { value: "active", label: t("status.active") },
+    { value: "rotated", label: t("status.rotated") },
+    { value: "revoked", label: t("status.revoked") },
+  ];
 
   return (
     <div className="space-y-6">
@@ -182,6 +149,7 @@ function Th({ children, className }: { children: React.ReactNode; className?: st
 }
 
 function KeyRow({ entry }: { entry: SigningKeyResponse }) {
+  const t = useT();
   const tone =
     entry.status === "active" ? "success" : entry.status === "rotated" ? "neutral" : "danger";
   return (
@@ -189,7 +157,7 @@ function KeyRow({ entry }: { entry: SigningKeyResponse }) {
       <td className="whitespace-nowrap px-5 py-3 font-mono text-xs">{entry.key_id}</td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/80">{entry.algorithm}</td>
       <td className="whitespace-nowrap px-5 py-3">
-        <Badge tone={tone}>{entry.status}</Badge>
+        <Badge tone={tone}>{t(`status.${entry.status}`)}</Badge>
       </td>
       <td className="whitespace-nowrap px-5 py-3 text-fg/60">
         {new Date(entry.created_at).toLocaleDateString()}
@@ -222,12 +190,19 @@ function GenerateKeyDialog() {
   const mutation = useMutation({
     mutationFn: (body: GenerateSigningKeyBody) => generateSigningKey(body),
     onSuccess: (key) => {
-      toast.show(t("signing_keys.toast.generated").replace("{key_id}", key.key_id.slice(0, 10)), "success");
+      toast.show(t("signing_keys.toast.generated", { key_id: key.key_id.slice(0, 10) }), "success");
       queryClient.invalidateQueries({ queryKey: keysQueryKey });
       setOpen(false);
     },
     onError: (err) => toast.show(`${(err as Error).message}`, "error"),
   });
+
+  const ALGO_GEN_ITEMS = [
+    { value: "ed25519", label: t("issue.algo.ed25519_default") },
+    { value: "rsa2048", label: "rsa2048" },
+    { value: "rsa4096", label: "rsa4096" },
+    { value: "sm2", label: t("issue.algo.sm2") },
+  ];
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -237,7 +212,7 @@ function GenerateKeyDialog() {
       <DialogContent>
         <DialogTitle>{t("signing_keys.dialog.generate")}</DialogTitle>
         <DialogDescription>
-          {t("page.signing_keys.subtitle")}
+          {t("dialog.desc.signing_keys")}
         </DialogDescription>
         <div className="mt-4 space-y-4">
           <div className="space-y-1.5">
@@ -284,7 +259,7 @@ function RotateButton({ keyId }: { keyId: string }) {
   const mutation = useMutation({
     mutationFn: () => rotateSigningKey(keyId),
     onSuccess: (result) => {
-      toast.show(t("signing_keys.toast.rotated").replace("{key_id}", result.new_key.key_id.slice(0, 10)), "success");
+      toast.show(t("signing_keys.toast.rotated", { key_id: result.new_key.key_id.slice(0, 10) }), "success");
       queryClient.invalidateQueries({ queryKey: keysQueryKey });
     },
     onError: (err) => toast.show(`${(err as Error).message}`, "error"),
@@ -319,12 +294,12 @@ function RevokeButton({ keyId }: { keyId: string }) {
       <DialogContent>
         <DialogTitle>{t("signing_keys.dialog.revoke")}</DialogTitle>
         <DialogDescription>
-          {t("page.signing_keys.subtitle")}
+          {t("dialog.desc.revoke_signing_key")}
         </DialogDescription>
         <div className="mt-4 space-y-2">
-          <Label>Reason (audit only)</Label>
+          <Label>{t("field.reason_audit")}</Label>
           <Input
-            placeholder="e.g. compromised, scheduled retirement"
+            placeholder={t("placeholder.revoke_reason")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -350,16 +325,20 @@ function RevokeButton({ keyId }: { keyId: string }) {
 }
 
 function AlgorithmInfo({ algorithm }: { algorithm: SigningAlgorithm }) {
-  const info = ALGO_INFO[algorithm];
-  if (!info) return null;
+  const t = useT();
+  if (!ALGO_KEYS.includes(algorithm as AlgoKey)) return null;
+  const name = t(`signing_keys.algo.${algorithm}.name`);
+  const size = t(`signing_keys.algo.${algorithm}.size`);
+  const speed = t(`signing_keys.algo.${algorithm}.speed`);
+  const note = t(`signing_keys.algo.${algorithm}.note`);
   return (
     <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-fg/80">
-      <div className="font-semibold text-fg">{info.name}</div>
+      <div className="font-semibold text-fg">{name}</div>
       <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5">
-        <span className="text-fg/55">size</span><span className="font-mono">{info.size}</span>
-        <span className="text-fg/55">perf</span><span className="font-mono">{info.speed}</span>
+        <span className="text-fg/55">{t("signing_keys.algo.size_label")}</span><span className="font-mono">{size}</span>
+        <span className="text-fg/55">{t("signing_keys.algo.perf_label")}</span><span className="font-mono">{speed}</span>
       </div>
-      <div className="mt-1.5 text-fg/65">{info.note}</div>
+      <div className="mt-1.5 text-fg/65">{note}</div>
     </div>
   );
 }
@@ -384,10 +363,10 @@ function ViewPublicKeyDialog({ entry }: { entry: SigningKeyResponse }) {
     if (!open) return;
     sha256Hex(entry.public_key_b64)
       .then(setFingerprint)
-      .catch(() => setFingerprint("(fingerprint unavailable)"));
-  }, [open, entry.public_key_b64]);
+      .catch(() => setFingerprint(t("placeholder.fingerprint_unavailable")));
+  }, [open, entry.public_key_b64, t]);
 
-  const algoInfo = ALGO_INFO[entry.algorithm as SigningAlgorithm];
+  const hasAlgoInfo = ALGO_KEYS.includes(entry.algorithm as AlgoKey);
 
   const download = () => {
     const blob = new Blob([entry.public_key_b64], { type: "text/plain" });
@@ -409,21 +388,21 @@ function ViewPublicKeyDialog({ entry }: { entry: SigningKeyResponse }) {
       <DialogContent>
         <DialogTitle>{t("signing_keys.dialog.public_key")}</DialogTitle>
         <DialogDescription>
-          Share this base64 blob with verifier SDKs that pin a specific signing key.
+          {t("dialog.desc.public_key")}
         </DialogDescription>
         <div className="mt-4 space-y-3">
           <div className="text-xs text-fg/60">
-            Key ID: <span className="font-mono">{entry.key_id}</span>
+            {t("field.key_id")}: <span className="font-mono">{entry.key_id}</span>
           </div>
-          {algoInfo && <AlgorithmInfo algorithm={entry.algorithm as SigningAlgorithm} />}
+          {hasAlgoInfo && <AlgorithmInfo algorithm={entry.algorithm as SigningAlgorithm} />}
           <div className="space-y-1">
-            <Label>SHA-256 fingerprint</Label>
+            <Label>{t("field.sha256_fingerprint")}</Label>
             <div className="rounded-lg border border-border bg-muted/20 p-2 font-mono text-[11px] break-all text-fg/80">
-              {fingerprint || "computing…"}
+              {fingerprint || t("common.computing")}
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Public key (base64)</Label>
+            <Label>{t("field.public_key_b64")}</Label>
             <pre className="max-h-56 overflow-auto rounded-lg border border-border bg-muted/30 p-3 font-mono text-xs break-all">
               {entry.public_key_b64}
             </pre>
@@ -436,17 +415,17 @@ function ViewPublicKeyDialog({ entry }: { entry: SigningKeyResponse }) {
             onClick={() =>
               navigator.clipboard
                 .writeText(entry.public_key_b64)
-                .then(() => toast.show("Copied", "success"))
-                .catch(() => toast.show("Copy failed", "error"))
+                .then(() => toast.show(t("common.copied"), "success"))
+                .catch(() => toast.show(t("common.copy_failed"), "error"))
             }
           >
-            Copy
+            {t("action.copy")}
           </Button>
           <Button type="button" variant="secondary" onClick={download}>
-            Download
+            {t("action.download")}
           </Button>
           <DialogClose asChild>
-            <Button type="button">Close</Button>
+            <Button type="button">{t("action.close")}</Button>
           </DialogClose>
         </div>
       </DialogContent>
