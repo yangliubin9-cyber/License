@@ -49,7 +49,12 @@ cd ../forge-admin
 pnpm install && pnpm dev    # http://localhost:13000
 ```
 
-默认超管登录：`Admin` / `admin@forge.local`
+默认超管登录：用户名 `Admin` / 密码 `admin@forge.local`
+
+> `.env.example` 已默认开 `AUTH_BOOTSTRAP_ADMIN_ON_STARTUP=true`，首次启动 forge-server
+> 时会自动写入超管。如果你的 .env 关掉了该开关、或想随时手动重建，跑：
+> `python -m app.cli.bootstrap_admin`（幂等，存在则保留原密码）。
+> 生产 / Helm / compose 交付路径保持开关默认 false，bootstrap 走独立的 one-shot Job。
 
 ## 企业级私有化部署
 

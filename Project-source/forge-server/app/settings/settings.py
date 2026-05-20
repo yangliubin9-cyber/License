@@ -116,6 +116,14 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str = "admin@forge.local"
     bootstrap_admin_password: str = "admin@forge.local"
 
+    # When true, the FastAPI lifespan will run the idempotent
+    # `app.cli.bootstrap_admin` flow once on startup so a fresh DB always has
+    # a usable super-admin (login_response.is_default_password=True still
+    # tells the UI to force a password change). Defaults False to preserve
+    # the production posture where bootstrap runs as a separate Helm Job /
+    # compose one-shot service; local dev `.env.example` flips it on.
+    auth_bootstrap_admin_on_startup: bool = False
+
     # /auth/login brute-force defense. After `threshold` failures within
     # `window_seconds` from the same (ip, username), respond 429 + Retry-After.
     auth_login_rate_limit_threshold: int = 5

@@ -14,6 +14,11 @@ python main.py             # 或 uvicorn app.main:app --reload --port 13001
 pytest                     # 套件不再需要 PYTHONPATH=. 前缀
 ```
 
+> 首次启动需要数据库里有超管账号才能登录。`.env.example` 默认开了
+> `AUTH_BOOTSTRAP_ADMIN_ON_STARTUP=true`，lifespan 会幂等地建出 `Admin /
+> admin@forge.local`。生产关掉该开关，改用 `python -m app.cli.bootstrap_admin`
+> 作为 compose one-shot service 或 Helm pre-install Job。
+
 依赖 Service 由 `../../forge-deploy/services/<分类>/<provider>/` 各自起。
 
 ## 目录布局

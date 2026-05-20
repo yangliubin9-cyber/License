@@ -10,9 +10,11 @@ import sys
 from contextlib import asynccontextmanager
 from typing import Callable
 
+import structlog
 from fastapi import FastAPI
 
 from app.api.v1 import router as api_v1_router
+from app.cli.bootstrap_admin.run import bootstrap_admin
 from app.middleware.default_password_lockout import DefaultPasswordLockoutMiddleware
 from app.middleware.mtls_gate import MtlsGateMiddleware
 from app.middleware.request_logging import RequestLoggingMiddleware
@@ -52,6 +54,23 @@ async def lifespan(app: FastAPI):
             sys.exit(1)
         else:
             logger.warning("startup checks failed (non-strict): %s", exc)
+
+    # 可选：自动 bootstrap 默认超管（幂等）。开启后无需手动 `python -m
+    # app.cli.bootstrap_admin`。生产部署仍走 compose one-shot / Helm Job 路径，
+    # 该开关默认 false。失败仅 warning 不阻断启动（多副本竞态可能导致一方
+    # 撞唯一索引；登录失败时管理员仍可查看日志诊断）。
+    if state.settings.auth_bootstrap_admin_on_startup and state.database is not None:
+        struct_logger = structlog.get_logger("forge.startup.bootstrap")
+        try:
+            result = await bootstrap_admin(db=state.database)
+            struct_logger.info(
+                "auto_bootstrap_admin",
+                status=result.status,
+                username=result.username,
+                user_id=result.user_id,
+            )
+        except Exception as exc:  # noqa: BLE001
+            struct_logger.warning("auto_bootstrap_admin_skipped", error=str(exc))
 
     try:
         yield
